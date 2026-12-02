@@ -200,7 +200,7 @@ async function put(kind,obj){lsSave();if(col){try{await col.doc(obj.id).set({kin
 async function del(id){lsSave();if(col){try{await col.doc(id).delete()}catch(e){console.warn(e)}}}
 async function initStore(){
   lsLoad();render();
-  if(!S.routines.length){const r=norm(structuredClone(EXAMPLE));r.id=EXAMPLE.id;S.routines=[r];put('routine',r)}
+  if(!S.routines.length&&!noEx()){const r=norm(structuredClone(EXAMPLE));r.id=EXAMPLE.id;S.routines=[r];put('routine',r)}
   render();
 }
 
@@ -573,6 +573,7 @@ function funCard(){const P=S.profile;
 function vFun(){const L=S.routines.filter(r=>r.cat==='fun'&&!r.fun);
  return `<header><h1>Mis rutinas</h1><p class="sub">${esc(today())}</p></header>${segHTML()}<div class="stack" style="margin-top:16px">${funCard()}
  ${L.map(r=>{const c=r.blocks.find(b=>b.type==='circuit');return `<article class="card"><h3>${esc(r.title)}</h3><p class="sub">${c?`${c.exercises.length} estaciones · ${c.work}/${c.rest} · ${c.rounds} vueltas`:''}</p><div class="row" style="margin-top:12px"><button class="btn pri" data-start="${r.id}">Empezar</button><button class="btn" data-open="${r.id}">Ver</button></div></article>`}).join('')}
+ ${setCard()}
  <p class="note" style="text-align:center">Circuitos orientativos. Consultá con un profesional antes de empezar.</p></div>`}
 function stnInner(b){const n=b.exercises.length;if(!n)return'';const ex=b.exercises,w=(b.work||40)*1000,cy=w+(b.rest||20)*1000;
  const el=clk.mode==='int'?clkEl():0,tot=n*(b.rounds||3),i=Math.min(Math.floor(el/cy),tot-1),s=i%n,v=Math.floor(i/n),work=el%cy<w,fin=el>=cy*tot;
@@ -621,6 +622,22 @@ function tvAct(a){
 document.addEventListener('click',()=>{if(tvLocal)setTimeout(tvSync,0)});
 setInterval(()=>{if(tvLocal)tvSync()},200);
 
+/* ---------- ajustes: datos, borrar y reiniciar ---------- */
+const noEx=()=>{try{return localStorage.getItem('rutinas.noej')==='1'}catch(e){return false}};
+function setCard(){const c=S.conf,fun=S.mode==='fun',B=(a,l,d)=>`<button class="btn ${c===a?'pri':''}" data-a="${a}" style="width:100%">${c===a?'¿Seguro? Tocá de nuevo para confirmar':l}</button><p class="note" style="margin:4px 0 0">${d}</p>`;
+ return `<div class="card stack"><h2>Ajustes</h2>
+ <div><button class="btn" data-a="quiz" style="width:100%">Mis datos y elementos</button><p class="note" style="margin:4px 0 0">Marcá o desmarcá lo que tenés (barra, pesa rusa, soga…), tu nivel, los días y el tiempo. Al guardar se rearma la semana.</p></div>
+ <div>${B(fun?'delfun':'delwod',fun?'Borrar el plan de funcional':'Borrar el plan de WODs','Borra la semana armada para que armes otra desde la semana 1.')}</div>
+ <div>${B('delall','Borrar todas las rutinas','Tus entrenamientos guardados, el peso y el calendario no se tocan.')}</div>
+ <div>${B('reset','Reiniciar la app','Borra todo: rutinas, entrenamientos, peso y tus datos. No se puede deshacer.')}</div></div>`}
+function setAct(a){if(S.conf!==a){S.conf=a;render();clearTimeout(setAct.t);setAct.t=setTimeout(()=>{if(S.conf===a){S.conf=null;render()}},5000);return}
+ S.conf=null;const rm=f=>{S.routines.filter(f).forEach(r=>del(r.id));S.routines=S.routines.filter(r=>!f(r))};
+ if(a==='delwod'){rm(r=>r.plan);if(S.plan)del('plan');S.plan=null}
+ else if(a==='delfun'){rm(r=>r.fun);if(S.fplan)del('fplan');S.fplan=null}
+ else if(a==='delall'){rm(()=>true);if(S.plan)del('plan');if(S.fplan)del('fplan');S.plan=S.fplan=null;try{localStorage.setItem('rutinas.noej','1')}catch(e){}}
+ else if(a==='reset'){rm(()=>true);S.sessions.forEach(s=>del(s.id));S.weights.forEach(w=>del(w.id));['plan','fplan','profile'].forEach(k=>del(k));S.sessions=[];S.weights=[];S.plan=S.fplan=S.profile=null;S.active=null;try{localStorage.setItem('rutinas.noej','1')}catch(e){}}
+ lsSave();render();scrollTo(0,0)}
+
 /* ---------- calendario y peso ---------- */
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const dkey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
@@ -656,6 +673,7 @@ function A(a,t){const v=t.dataset.v;
  case 'funone':{const r=genFunOne();S.sel=r.id;S.view='detail';render();scrollTo(0,0);break}
  case 'tvlocal':case 'tvexit':case 'tvmode':case 'tvpp':tvAct(a);break;
  case 'restm':case 'restp':{const r=curR(),b=r&&r.blocks[S.active.bi];if(!b)break;b.rest=Math.max(60,Math.min(300,(b.rest||60)+(a==='restp'?15:-15)));put('routine',r);if(!clk.run)clkCfg({mode:'down',total:b.rest*1000});render();break}
+ case 'delwod':case 'delfun':case 'delall':case 'reset':setAct(a);break;
  case 'calm':S.calM=Math.min(0,(S.calM||0)+ +v);S.calSel=null;render();break;
  case 'cday':S.calSel=S.calSel===v?null:v;render();break;
  case 'kgsave':{const n=parseFloat(String($('#kg').value).replace(',','.'));if(!(n>20&&n<400))break;const w={id:uid6(),ts:Date.now(),kg:Math.round(n*10)/10};S.weights.push(w);put('weight',w);render();break}
@@ -671,7 +689,7 @@ function vList(){if(S.mode==='fun')return vFun();
     <div class="row" style="margin-top:8px">${r.blocks.map(b=>`<span class="chip g">${esc(b.name)}: ${esc(blockLine(b))}</span>`).join('')}</div>
     <div class="row" style="margin-top:12px"><button class="btn pri" data-start="${r.id}">Empezar</button><button class="btn" data-open="${r.id}">Ver</button></div></article>`).join('');
   return `<header><h1>Mis rutinas</h1><p class="sub">${esc(today())}</p></header>${segHTML()}
-   <div class="stack" style="margin-top:16px">${planCard()}${list||'<div class="card empty">Todavía no hay rutinas. Añade la primera abajo.</div>'}${add}</div>`}
+   <div class="stack" style="margin-top:16px">${planCard()}${list||'<div class="card empty">Todavía no hay rutinas. Añade la primera abajo.</div>'}${add}${setCard()}</div>`}
 
 function boardHTML(r){return `<div class="board"><div class="board-h"><h2>${esc(r.title)}</h2><p class="sub">${r.blocks.length} bloques</p></div>
   ${r.blocks.map(b=>{const n=nRounds(b);return `<div class="blk"><div class="blk-h"><h3>${esc(b.name)}</h3><span class="chip">${esc(blockLine(b))}</span></div>${tyx(b)}${b.note?`<p class="note" style="margin:0 0 6px">${esc(b.note)}</p>`:''}
