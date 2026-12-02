@@ -13,18 +13,25 @@ jobs:
           node-version: 22
       - name: Instalar Firebase CLI
         run: npm install -g firebase-tools
-      - name: Dependencias de las funciones
-        run: npm ci --prefix functions
       - name: Credenciales
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
-      - name: Clave de Claude como secreto del servidor
+      - name: Publicar web y reglas
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: firebase deploy --only hosting,firestore:rules --project ronda-wod --non-interactive --force
+      - name: Reglas de archivos (comprobantes)
+        continue-on-error: true
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: firebase deploy --only storage --project ronda-wod --non-interactive --force
+      - name: Lectura de fotos (solo si está la clave de Claude)
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
           AK: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: printf '%s' "$AK" | firebase functions:secrets:set ANTHROPIC_API_KEY --data-file=- --project ronda-wod --non-interactive --force
-      - name: Publicar web, reglas y funciones
-        env:
-          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
-        run: firebase deploy --only hosting,firestore:rules,storage,functions --project ronda-wod --non-interactive --force
+        run: |
+          if [ -z "$AK" ]; then echo "Sin ANTHROPIC_API_KEY: se publica sin lectura de fotos."; exit 0; fi
+          npm ci --prefix functions
+          printf '%s' "$AK" | firebase functions:secrets:set ANTHROPIC_API_KEY --data-file=- --project ronda-wod --non-interactive --force
+          firebase deploy --only functions --project ronda-wod --non-interactive --force
