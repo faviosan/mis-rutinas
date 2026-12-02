@@ -1,0 +1,67 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function isAdmin() {
+      return signed() && request.auth.token.email in ['faviosanchez76@gmail.com', 'mostra.create@gmail.com']
+        && request.auth.token.email_verified == true;
+    }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // Cuenta: la prueba, el pago y el bloqueo solo los controla el servidor o Favio.
+    match /users/{uid} {
+      allow read: if (signed() && request.auth.uid == uid) || isAdmin();
+      allow create: if signed() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'name', 'trialStart', 'seen', 'dev'])
+        && request.resource.data.seen == request.time
+        && (request.resource.data.trialStart == request.time
+            // prueba atada al teléfono: si el celu ya tuvo una prueba, arranca desde esa fecha
+            || (request.resource.data.dev is string
+                && exists(/databases/$(database)/documents/devices/$(request.resource.data.dev))
+                && request.resource.data.trialStart == get(/databases/$(database)/documents/devices/$(request.resource.data.dev)).data.first));
+      allow update: if isAdmin() || (signed() && request.auth.uid == uid && (
+        // marcar la última vez que abrió la app (hora del servidor)
+        (changed().hasOnly(['seen']) && request.resource.data.seen == request.time) ||
+        // cortesía de 48 h: una sola vez por pago (Favio la libera al confirmar)
+        (changed().hasOnly(['pendAt']) && request.resource.data.pendAt == request.time
+          && resource.data.get('pendAt', null) == null)
+      ));
+
+      // Rutinas, entrenamientos, peso y plan: solo el dueño.
+      match /items/{doc} { allow read, write: if signed() && request.auth.uid == uid; }
+    }
+
+    // Teléfonos: guarda cuándo arrancó la primera prueba en ese celu y qué cuentas lo usaron.
+    match /devices/{did} {
+      allow get: if signed();
+      allow create: if signed() && request.resource.data.keys().hasOnly(['first', 'uids'])
+        && request.resource.data.first is timestamp && request.resource.data.first <= request.time
+        && request.resource.data.uids == [request.auth.uid];
+      allow update: if signed() && changed().hasOnly(['uids', 'first'])
+        && request.resource.data.uids.hasAll(resource.data.uids)
+        && request.resource.data.uids.size() <= resource.data.uids.size() + 1
+        && request.auth.uid in request.resource.data.uids
+        && request.resource.data.first <= resource.data.first;
+      allow read, write: if isAdmin();
+    }
+
+    // Visitas anónimas (una por dispositivo por día). Cualquiera crea; solo Favio lee.
+    match /visitas/{vid} {
+      allow create: if request.resource.data.keys().hasOnly(['t', 'ref', 'os', 'd'])
+        && request.resource.data.t == request.time
+        && request.resource.data.ref is string && request.resource.data.ref.size() < 20
+        && request.resource.data.os is string && request.resource.data.os.size() < 4
+        && request.resource.data.d is string && request.resource.data.d.size() < 40;
+      allow read: if isAdmin();
+    }
+
+    // Pagos informados por transferencia.
+    match /payments/{pid} {
+      allow create: if signed() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pend'
+        && request.resource.data.createdAt == request.time;
+      allow read: if isAdmin() || (signed() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+  }
+}

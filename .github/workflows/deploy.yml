@@ -1,0 +1,30 @@
+name: Publicar
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar Firebase CLI
+        run: npm install -g firebase-tools
+      - name: Dependencias de las funciones
+        run: npm ci --prefix functions
+      - name: Credenciales
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+      - name: Clave de Claude como secreto del servidor
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+          AK: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: printf '%s' "$AK" | firebase functions:secrets:set ANTHROPIC_API_KEY --data-file=- --project ronda-wod --non-interactive --force
+      - name: Publicar web, reglas y funciones
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: firebase deploy --only hosting,firestore:rules,storage,functions --project ronda-wod --non-interactive --force

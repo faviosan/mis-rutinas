@@ -1,0 +1,12 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /comprobantes/{uid}/{file} {
+      allow read: if request.auth != null && (request.auth.uid == uid
+        || (request.auth.token.email in ['faviosanchez76@gmail.com', 'mostra.create@gmail.com'] && request.auth.token.email_verified == true));
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.size < 8 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf');
+    }
+  }
+}
