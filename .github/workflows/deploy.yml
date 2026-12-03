@@ -35,3 +35,9 @@ jobs:
           npm ci --prefix functions
           printf '%s' "$AK" | firebase functions:secrets:set ANTHROPIC_API_KEY --data-file=- --project ronda-wod --non-interactive --force
           firebase deploy --only functions --project ronda-wod --non-interactive --force
+      - name: Permitir que la app llame a la lectura de fotos
+        continue-on-error: true
+        run: |
+          gcloud auth activate-service-account --key-file="${{ runner.temp }}/sa.json"
+          gcloud run services add-iam-policy-binding leerrutina --region=southamerica-east1 --member=allUsers --role=roles/run.invoker --project ronda-wod
+          gcloud run services describe leerrutina --region=southamerica-east1 --project ronda-wod --format='value(status.url)'
