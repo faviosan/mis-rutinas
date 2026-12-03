@@ -292,6 +292,13 @@ function norm(r){
   return r}
 function arr(a){return Array.isArray(a)&&a.length?a.map(Number).filter(n=>n>0):null}
 function nRounds(b){if(b.type==='amrap')return 0;const sch=[b.scheme,...b.exercises.map(e=>e.scheme)].filter(Boolean).map(s=>s.length);return Math.max(b.rounds||0,...sch,1)}
+function bMin(b){const ne=Math.max(1,b.exercises.length),n=nRounds(b);
+ if(b.type==='amrap')return b.minutes||10;if(b.type==='emom')return b.minutes||n||10;
+ if(b.type==='tabata')return ((b.work||20)+(b.rest||10))*(b.rounds||8)/60;
+ if(b.type==='circuit')return ((b.work||40)+(b.rest||20))*(b.rounds||3)*ne/60;
+ if(b.type==='sets')return n*(ne*40+(b.rest||60))/60;
+ if(b.minutes)return b.minutes;return n*ne*45/60}
+function rMin(r){const t=r.blocks.reduce((a,b)=>a+bMin(b),0)+Math.max(0,r.blocks.length-1);return Math.max(1,Math.round(t))}
 function repsAt(b,e,i){const s=e.scheme||b.scheme;if(s)return s[Math.min(i,s.length-1)];return e.reps}
 function repLabel(b,e,i){const r=repsAt(b,e,i);return r==null?(b.type==='circuit'?(b.work||40)+' s':b.type==='tabata'?'20 s':'—'):r+(UNITS[e.unit]||'')}
 function blockLine(b){if(b.type==='circuit')return `Circuito · ${b.exercises.length} estaciones · ${b.work||40}/${b.rest||20} · ${b.rounds||3} vueltas`;const p=[TYPES[b.type]];if(b.minutes)p.push(b.minutes+' min');if(b.type!=='amrap'&&nRounds(b)>1)p.push(nRounds(b)+' rondas');if(b.scheme)p.push(b.scheme.join('-'));if(b.rest)p.push('desc. '+b.rest+' s');return p.join(' · ')}
@@ -529,7 +536,7 @@ function planCard(){const P=S.profile;
  const wk=S.plan?S.plan.week:1,dl=wk%4===0;
  if(!pr.length)return `<section class="card stack"><div><h2>Tu plan de WODs</h2><p class="sub">Ya tengo tus datos. Te armo la semana de WODs: AMRAP, EMOM, Por tiempo y Tabata.</p></div><button class="btn pri" data-a="nextwk">Armar semana ${S.plan?S.plan.week+1:1}</button><button class="btn" data-a="quiz">Revisar mis datos</button></section>`;
  return `<section class="board"><div class="board-h"><div class="row"><h2 class="sp">Semana ${wk}${dl?' · descarga':''}</h2><span class="chip" style="background:#ffffff22;color:#fff">${nd} de ${pr.length}</span></div><p class="sub">${esc(GOALS[P.goal][0])} · ${LVL[P.lvl][0]} · ${P.days} días · ${P.min} min${dl?' · semana más liviana para recuperar':''}</p></div>
- ${pr.map(r=>{const ok=done(r),bl=r.blocks.filter(b=>b.name!=='Entrada en calor'&&b.name!=='Zona media');return `<div class="blk"><div class="row"><div class="sp"><h3>${ok?'✓ ':''}Día ${r.plan.d+1}${r===next?' <span class="chip">Te toca</span>':''}</h3><p class="sub" style="margin:2px 0 0">${esc(bl.map(b=>b.name==='Fuerza'?'Fuerza':blockLine(b)).join(' + '))}</p></div><button class="btn sm ${r===next?'pri':''}" data-start="${r.id}">Empezar</button><button class="btn sm" data-open="${r.id}">Ver</button></div></div>`}).join('')}
+ ${pr.map(r=>{const ok=done(r),bl=r.blocks.filter(b=>b.name!=='Entrada en calor'&&b.name!=='Zona media');return `<div class="blk"><div class="row"><div class="sp"><h3>${ok?'✓ ':''}Día ${r.plan.d+1}${r===next?' <span class="chip">Te toca</span>':''}</h3><p class="sub" style="margin:2px 0 0">${esc(bl.map(b=>b.name==='Fuerza'?'Fuerza':blockLine(b)).join(' + '))}</p><p class="sub" style="margin:2px 0 0"><b>Total ≈ ${rMin(r)} min</b></p></div><button class="btn sm ${r===next?'pri':''}" data-start="${r.id}">Empezar</button><button class="btn sm" data-open="${r.id}">Ver</button></div></div>`}).join('')}
  <div class="blk row"><button class="btn ${next?'':'pri'} sp" data-a="nextwk">Generar semana ${wk+1}</button><button class="btn" data-a="quiz">Mis datos</button></div>
  <div class="blk"><button class="btn ${S.conf==='rewk'?'pri':''}" data-a="rewk" style="width:100%">${S.conf==='rewk'?'¿Seguro? Tocá de nuevo':'No me gusta: rearmar la semana '+wk}</button></div></section>
  <button class="btn" data-a="one" style="width:100%">Generame una rutina suelta para hoy</button>`}
@@ -571,7 +578,7 @@ function funCard(){const P=S.profile;
  const wk=S.fplan?S.fplan.week:1,dl=wk%4===0;
  if(!pr.length)return `<section class="card stack"><div><h2>Tu plan de funcional</h2><p class="sub">Ya tengo tus datos. Te armo la semana de circuitos: entrada en calor y estaciones con lo que tenés a mano.</p></div><button class="btn pri" data-a="nextfun">Armar semana ${S.fplan?S.fplan.week+1:1}</button><button class="btn" data-a="quiz">Revisar mis datos</button></section>`;
  return `<section class="board"><div class="board-h"><div class="row"><h2 class="sp">Funcional · Semana ${wk}${dl?' · descarga':''}</h2><span class="chip" style="background:#ffffff22;color:#fff">${nd} de ${pr.length}</span></div><p class="sub">${LVL[P.lvl][0]} · ${P.days} días · ${P.st||10} estaciones · ${P.vu||3} vueltas${dl?' · semana más liviana para recuperar':''}</p></div>
- ${pr.map(r=>{const ok=done(r),c=r.blocks.find(b=>b.type==='circuit');return `<div class="blk"><div class="row"><div class="sp"><h3>${ok?'✓ ':''}Día ${r.fun.d+1}${r===next?' <span class="chip">Te toca</span>':''}</h3><p class="sub" style="margin:2px 0 0">${c?`${c.exercises.length} estaciones · ${c.work}/${c.rest} · ${c.rounds} vueltas · ~${funMin(c)+5} min`:''}</p></div><button class="btn sm ${r===next?'pri':''}" data-start="${r.id}">Empezar</button><button class="btn sm" data-open="${r.id}">Ver</button></div></div>`}).join('')}
+ ${pr.map(r=>{const ok=done(r),c=r.blocks.find(b=>b.type==='circuit');return `<div class="blk"><div class="row"><div class="sp"><h3>${ok?'✓ ':''}Día ${r.fun.d+1}${r===next?' <span class="chip">Te toca</span>':''}</h3><p class="sub" style="margin:2px 0 0">${c?`${c.exercises.length} estaciones · ${c.work}/${c.rest} · ${c.rounds} vueltas · <b>total ≈ ${rMin(r)} min</b>`:''}</p></div><button class="btn sm ${r===next?'pri':''}" data-start="${r.id}">Empezar</button><button class="btn sm" data-open="${r.id}">Ver</button></div></div>`}).join('')}
  <div class="blk row"><button class="btn ${next?'':'pri'} sp" data-a="nextfun">Generar semana ${wk+1}</button><button class="btn" data-a="quiz">Mis datos</button></div>
  <div class="blk"><button class="btn ${S.conf==='refun'?'pri':''}" data-a="refun" style="width:100%">${S.conf==='refun'?'¿Seguro? Tocá de nuevo':'No me gusta: rearmar la semana '+wk}</button></div></section>
  <button class="btn" data-a="funone" style="width:100%">Generame un circuito suelto para hoy</button>`}
@@ -692,14 +699,14 @@ function vList(){if(typeof alumnoView==='function'){const av=alumnoView();if(av)
    <div><label class="l" for="addTxt">Texto de la rutina</label><textarea id="addTxt" placeholder="AMRAP 7'&#10;• 5 burpees&#10;• 10 sentadillas con salto">${esc(S.addTxt)}</textarea></div>
    ${S.parsing?.busy?'<div class="status">Leyendo la rutina… tarda unos segundos.</div>':S.parsing?.err?`<div class="status">${esc(S.parsing.err)}</div>`:''}
    <div class="row"><button class="btn pri sp" id="doParse">Convertir en rutina</button><button class="btn" id="manual">Crear a mano</button></div></section>`;
-  const list=S.routines.filter(r=>!r.plan&&!r.cat).map(r=>`<article class="card"><div class="row"><div class="sp"><h3>${esc(r.title)}</h3><p class="sub">${r.blocks.length} bloques · ${r.blocks.reduce((n,b)=>n+b.exercises.length,0)} ejercicios${r.id===EXAMPLE.id?' · ejemplo':''}${r.from?' · de tu profe '+esc(r.from.n||''):''}</p></div></div>
+  const list=S.routines.filter(r=>!r.plan&&!r.cat).map(r=>`<article class="card"><div class="row"><div class="sp"><h3>${esc(r.title)}</h3><p class="sub">${r.blocks.length} bloques · ${r.blocks.reduce((n,b)=>n+b.exercises.length,0)} ejercicios · ≈ ${rMin(r)} min${r.id===EXAMPLE.id?' · ejemplo':''}${r.from?' · de tu profe '+esc(r.from.n||''):''}</p></div></div>
     <div class="row" style="margin-top:8px">${r.blocks.map(b=>`<span class="chip g">${esc(b.name)}: ${esc(blockLine(b))}</span>`).join('')}</div>
     <div class="row" style="margin-top:12px"><button class="btn pri" data-start="${r.id}">Empezar</button><button class="btn" data-open="${r.id}">Ver</button></div></article>`).join('');
   return `<header><h1>Mis rutinas</h1><p class="sub">${esc(today())}</p></header>${segHTML()}
    <div class="stack" style="margin-top:16px">${planCard()}${list||'<div class="card empty">Todavía no hay rutinas. Añade la primera abajo.</div>'}${add}</div>`}
 function vSet(){return `<header><h1>Ajustes</h1><p class="sub">Tu cuenta, tus datos y tus elementos</p></header><div class="stack" style="margin-top:16px">${setCard()}</div>`}
 
-function boardHTML(r){return `<div class="board"><div class="board-h"><h2>${esc(r.title)}</h2><p class="sub">${r.blocks.length} bloques</p></div>
+function boardHTML(r){return `<div class="board"><div class="board-h"><h2>${esc(r.title)}</h2><p class="sub">${r.blocks.length} bloques · <b>≈ ${rMin(r)} min en total</b></p></div>
   ${r.blocks.map(b=>{const n=nRounds(b);return `<div class="blk"><div class="blk-h"><h3>${esc(b.name)}</h3><span class="chip">${esc(blockLine(b))}</span></div>${tyx(b)}${b.note?`<p class="note" style="margin:0 0 6px">${esc(b.note)}</p>`:''}
    <ul class="exl">${b.exercises.map(e=>{const s=e.scheme||b.scheme;return `<li><div>${exInfo(e)}${e.note?`<div class="note">${esc(e.note)}</div>`:''}</div>${s&&s.length>1?`<div class="scheme">${s.map(x=>`<span>${x}</span>`).join('')}</div>`:`<div class="reps">${esc(repLabel(b,e,0))}${b.type==='sets'&&n>1?' <span class="note">× '+n+'</span>':''}</div>`}</li>`}).join('')}</ul></div>`}).join('')}</div>`}
 
@@ -739,7 +746,7 @@ function readEdit(){const r=S.edit;r.title=$('#eTitle').value.trim()||'Rutina';
 function vTrain(){const a=S.active,r=curR();
   if(!r)return `<h1>Entrenar</h1><div class="stack" style="margin-top:14px"><p class="sub">Elige una rutina para empezar.</p>${S.routines.map(x=>`<button class="btn" style="width:100%;justify-content:flex-start;text-align:left" data-start="${x.id}">${esc(x.title)}</button>`).join('')}</div>`;
   const b=r.blocks[a.bi],n=nRounds(b),fin=b.type!=='amrap'&&a.round>=n,ri=Math.min(a.round,Math.max(n-1,0));
-  return `<div class="row"><p class="sub sp" style="margin:0">${esc(r.title)} · bloque ${a.bi+1} de ${r.blocks.length}</p><button class="btn sm" data-a="tvlocal">Pantalla completa</button><button class="btn sm ghost" id="quit">Salir</button></div>
+  return `<div class="row"><p class="sub sp" style="margin:0">${esc(r.title)} · bloque ${a.bi+1} de ${r.blocks.length} · ≈ ${rMin(r)} min</p><button class="btn sm" data-a="tvlocal">Pantalla completa</button><button class="btn sm ghost" id="quit">Salir</button></div>
   <div class="steps">${r.blocks.map((_,i)=>`<i class="${i<a.bi?'d':i===a.bi?'c':''}"></i>`).join('')}</div>
   <div class="row" style="margin:12px 0 10px"><h1 class="sp">${esc(b.name)}</h1>${b.type==='circuit'?'':`<span class="chip">${esc(blockLine(b))}</span>`}</div>${tyx(b)}${b.type==='sets'?restCtl(b):''}
   <div class="stack">${clockHTML(false)}
