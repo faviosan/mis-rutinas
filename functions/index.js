@@ -54,15 +54,15 @@ async function leer(req) {
   const client = new Anthropic({ apiKey: KEY.value() });
   let msg;
   try {
-    msg = await client.messages.create({ model: 'claude-sonnet-5-5', max_tokens: 4000, messages: [{ role: 'user', content }] });
+    msg = await client.messages.create({ model: 'claude-sonnet-5-5', max_tokens: 12000, messages: [{ role: 'user', content }] });
   } catch (e) {
     console.error('Claude', e && e.status, e && e.message);
-    throw new HttpsError('unavailable', 'No pudimos leer la rutina ahora. Probá de nuevo en un rato.');
+    throw new HttpsError('unavailable', 'No pudimos leer la rutina ahora (servicio ' + ((e && e.status) || 'sin respuesta') + '). Probá de nuevo en un rato.');
   }
   const out = msg.content.filter((c) => c.type === 'text').map((c) => c.text).join('\n');
   const a = out.indexOf('{'), b = out.lastIndexOf('}');
   let routine = null;
   try { routine = JSON.parse(out.slice(a, b + 1)); } catch (e) { routine = null; }
-  if (!routine || !Array.isArray(routine.blocks) || !routine.blocks.length) throw new HttpsError('not-found', 'No encontré una rutina en eso.');
+  if (!routine || !Array.isArray(routine.blocks) || !routine.blocks.length) { console.error('Sin rutina', msg.stop_reason, out.slice(0, 300)); throw new HttpsError('not-found', 'No encontré una rutina en eso' + (msg.stop_reason === 'max_tokens' ? ' (la rutina es muy larga)' : '') + '.'); }
   return { routine };
 }

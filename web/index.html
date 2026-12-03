@@ -830,7 +830,7 @@ function b64img(file){return new Promise((res,rej)=>{const img=new Image();img.o
 async function parseFB(){S.parsing={busy:true};render();
  try{const imgs=S.addImg?[await b64img(S.addImg.file)]:[];const out=await FB.read(imgs,S.addTxt||'');if(!out||!Array.isArray(out.blocks)||!out.blocks.length)throw{code:'empty'};
   S.edit=norm(out);S.isNew=true;S.parsing=null;S.addImg=null;S.addTxt='';S.view='edit';render();scrollTo(0,0)}
- catch(e){const m=String(e&&e.message||'');S.parsing={err:/límite/.test(m)?m:'No pude leer la rutina. Probá con una foto más nítida o pegá el texto.'};render()}}
+ catch(e){console.warn('leer',e);const c=String(e&&e.code||''),m=String(e&&e.message||'');S.parsing={err:(c&&c!=='functions/internal'&&c!=='empty'&&m?m:'No pude leer la rutina. Probá con una foto más nítida o pegá el texto.')+(c&&c!=='empty'?' ['+c.replace('functions/','')+']':'')};render()}}
 async function cloudInit(){try{col=FB.col();const snap=await col.get();const R=[],X=[],Wt=[];let Pf=null,Pl=null,Fp=null;
  const EXID='ej-martes-1-12';S.routines=S.routines.filter(r=>r.id!==EXID);snap.docs.forEach(d=>{const v=d.data();if(d.id===EXID){try{col.doc(EXID).delete()}catch(e){}return}try{const o=JSON.parse(v.json),k=v.kind;k==='routine'?(o.id!==EXID&&R.push(o)):k==='session'?X.push(o):k==='weight'?Wt.push(o):k==='profile'?(Pf=o):k==='plan'?(Pl=o):k==='fplan'?(Fp=o):0}catch(e){}});
  if(snap.empty){for(const r of S.routines)put('routine',r);for(const s of S.sessions)put('session',s);for(const w of S.weights)put('weight',w);if(S.profile)put('profile',S.profile);if(S.plan)put('plan',S.plan);if(S.fplan)put('fplan',S.fplan)}
