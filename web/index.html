@@ -354,7 +354,7 @@ function tyx(b){const m=b.minutes,n=nRounds(b);const t={amrap:['AMRAP',`Todas la
  rounds:['Rondas',`${n} ${n===1?'vuelta':'vueltas'} a tu ritmo, descansando entre vueltas.`],
  tabata:['Tabata',`20 s a fondo y 10 s de pausa, ${b.rounds||8} veces.`],
  circuit:['Circuito funcional',`${b.exercises.length} estaciones: ${b.work||40} s de trabajo y ${b.rest||20} s de pausa en cada una. Al terminar la última, volvés a la primera: ${b.rounds||3} vueltas.`],
- sets:['Series',`${n} series. En cada serie hacés ${b.exercises.length>1?'los '+b.exercises.length+' ejercicios seguidos, con las repeticiones indicadas,':'las repeticiones indicadas'} y después descansás ${fmtRest(b.rest||60)} con el botón «Descanso». Las repeticiones no cambian: si te sobran, subí el peso.`]}[b.type];return t?`<p class="tyx"><b>${t[0]}:</b> ${esc(t[1])}</p>`:''}
+ sets:['Series',`${n} series. En cada serie hacés ${b.exercises.length>1?'los '+b.exercises.length+' ejercicios seguidos, con las repeticiones indicadas,':'las repeticiones indicadas'} y al marcar el último arranca solo el descanso de ${fmtRest(b.rest||60)}, con bip al terminar. Las repeticiones no cambian: si te sobran, subí el peso.`]}[b.type];return t?`<p class="tyx"><b>${t[0]}:</b> ${esc(t[1])}</p>`:''}
 function exInfo(e){const f=fx(e);return `<div style="font-weight:600">${esc(f.n)}</div>${f.o?`<div class="orig">En la hoja: ${esc(f.o)}</div>`:''}<details class="how"><summary>¿Cómo se hace?</summary>${f.h?`<p>${esc(f.h)}</p>`:''}<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(f.n+' ejercicio técnica')}" target="_blank" rel="noopener">Ver videos ›</a></details>`}
 
 /* ---------- routine helpers ---------- */
@@ -378,12 +378,14 @@ let sound=true;try{sound=localStorage.getItem('rutinas.sound')!=='0'}catch(e){}
 function beep(f=880,d=.12,force){if(!sound&&!force)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.35,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.start();o.stop(actx.currentTime+d)}catch(e){}}
 function clkEl(){return clk.acc+(clk.run?Math.max(0,performance.now()-clk.t0):0)}
 function clkPre(){return clk.run&&performance.now()<clk.t0?Math.ceil((clk.t0-performance.now())/1000):0}
-function clkCfg(c){clk.run=false;clk.acc=0;clk.last=null;Object.assign(clk,c);paint()}
+function clkCfg(c){clk.run=false;clk.acc=0;clk.last=null;Object.assign(clk,{isRest:false},c);paint()}
+function startRest(){clkCfg({mode:'down',total:restNow()*1000,isRest:true});if(!actx)beep(1,.01,true);clk.t0=performance.now();clk.run=true;lastKey=null;lastSec=null;lastPre=null;paint()}
 function clkToggle(){if(!actx)beep(1,.01,true);if(clk.run){clk.acc=clkEl();clk.run=false}else{if(clkDone())clkCfg({});const fresh=clkEl()===0;clk.t0=performance.now()+(fresh?3000:0);clk.run=true;lastPre=null;if(!fresh)beep(990,.2)}paint()}
 let lastPre=null;
 function clkDone(){const el=clkEl();if(clk.mode==='down')return el>=clk.total;if(clk.mode==='int')return el>=(clk.work+clk.rest)*clk.rounds;return false}
 function clkState(){
   const el=clkEl();
+  if(clk.mode==='down'&&clk.isRest)return el>=clk.total?{ms:0,txt:'¡Dale!',phase:'Arrancá la serie',info:'',rest:false,left:0}:{ms:clk.total-el,txt:fmt(clk.total-el),phase:'Descanso',info:'Te aviso con un bip',rest:true,left:clk.total-el};
   if(clk.mode==='down')return{ms:clk.total-el,txt:fmt(clk.total-el),phase:'Cuenta atrás',info:fmt(clk.total)+' total',rest:false,left:clk.total-el};
   if(clk.mode==='int'){const cy=clk.work+clk.rest,i=Math.floor(el/cy),w=el%cy,work=w<clk.work,left=work?clk.work-w:cy-w;
     if(i>=clk.rounds)return{txt:'00:00',phase:'Terminado',info:clk.rounds+' / '+clk.rounds,rest:false,left:0,key:'end'};
@@ -402,7 +404,7 @@ function paint(){
     if(st.left!=null){const sec=Math.ceil(st.left/1000);if(sec!==lastSec&&sec<=3&&sec>0)beep(660);lastSec=sec}
     if(st.key!==undefined&&lastKey!==null&&st.key!==lastKey)beep(st.key==='end'?440:990,.35);
     lastKey=st.key??null;
-    if(clkDone()){clk.acc=clkEl();clk.run=false;beep(440,.8);paint()}
+    if(clkDone()){clk.acc=clkEl();clk.run=false;if(clk.isRest){beep(1175,.25);setTimeout(()=>beep(1175,.25),330);setTimeout(()=>beep(1175,.6),660)}else beep(440,.8);paint()}
   }
 }
 setInterval(()=>{if(clk.run)paint()},100);
@@ -436,7 +438,7 @@ function startRoutine(id){const r=S.routines.find(x=>x.id===id);if(!r)return;
 function curR(){return S.active&&S.routines.find(x=>x.id===S.active.rid)}
 function tickEx(i){const a=S.active,b=curR().blocks[a.bi];a.ticks[i]=!a.ticks[i];if(a.ticks[i]&&!clk.run&&clkEl()===0&&clk.mode==='up'){if(!actx)beep(1,.01);clk.t0=performance.now();clk.run=true}
   if(b.exercises.every((_,k)=>a.ticks[k])){a.ticks={};const n=nRounds(b);
-    if(b.type==='amrap'||a.round+1<n){a.round++;beep(990,.15)}else{a.round=n;beep(990,.15);if(clk.run&&clk.mode==='up'){clk.acc=clkEl();clk.run=false}}}
+    if(b.type==='amrap'||a.round+1<n){a.round++;beep(990,.15);if(b.type==='sets'){startRest();setTimeout(()=>{const c=document.querySelector('.clock');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})},60)}}else{a.round=n;beep(990,.15);if(clk.run&&clk.mode==='up'){clk.acc=clkEl();clk.run=false}}}
   render()}
 function finishBlock(){const a=S.active,r=curR(),b=r.blocks[a.bi];
   a.results[a.bi]={name:b.name,type:b.type,rounds:a.round,n:nRounds(b),extra:a.extra,ms:Math.round(clkEl())||(Date.now()-a.blockT0),reps};
@@ -887,7 +889,7 @@ function A(a,t){const v=t.dataset.v;
  case 'nextfun':genFunWeek((S.fplan?S.fplan.week:0)+1);render();scrollTo(0,0);break;
  case 'funone':{const r=genFunOne();S.sel=r.id;S.view='detail';render();scrollTo(0,0);break}
  case 'tvlocal':case 'tvexit':case 'tvmode':case 'tvpp':tvAct(a);break;
- case 'restm':case 'restp':{const r=curR(),b=r&&r.blocks[S.active.bi];if(!b)break;b.rest=Math.max(60,Math.min(300,(b.rest||60)+(a==='restp'?15:-15)));put('routine',r);if(!clk.run)clkCfg({mode:'down',total:b.rest*1000});render();break}
+ case 'restm':case 'restp':{const r=curR(),b=r&&r.blocks[S.active.bi];if(!b)break;b.rest=Math.max(60,Math.min(300,(b.rest||60)+(a==='restp'?15:-15)));put('routine',r);if(clk.run&&clk.isRest)clk.total=b.rest*1000;else if(!clk.run)clkCfg({mode:'down',total:b.rest*1000,isRest:true});render();break}
  case 'delwod':case 'delfun':case 'delall':case 'reset':setAct(a);break;
  default:rondaAct(a,t);break;
  case 'calm':S.calM=Math.min(0,(S.calM||0)+ +v);S.calSel=null;render();break;
@@ -1013,7 +1015,7 @@ document.addEventListener('click',e=>{
     case 'clkGo':clkToggle();break;
     case 'clkReset':clkCfg({});break;
     case 'snd':sound=!sound;try{localStorage.setItem('rutinas.sound',sound?'1':'0')}catch(_){}if(sound)beep(880,.15);paint();break;
-    case 'clkRest':clkCfg({mode:'down',total:restNow()*1000});clkToggle();break;
+    case 'clkRest':startRest();break;
     case 'cTap':setReps(reps+1);if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){};break;
         case 'cMinus':setReps(reps-1);break;
     case 'cReset':setReps(0);break;
