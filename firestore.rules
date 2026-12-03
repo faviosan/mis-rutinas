@@ -19,6 +19,7 @@ service cloud.firestore {
             || (request.resource.data.dev is string
                 && exists(/databases/$(database)/documents/devices/$(request.resource.data.dev))
                 && request.resource.data.trialStart == get(/databases/$(database)/documents/devices/$(request.resource.data.dev)).data.first));
+      allow delete: if isAdmin();
       allow update: if isAdmin() || (signed() && request.auth.uid == uid && (
         // marcar la última vez que abrió la app (hora del servidor)
         (changed().hasOnly(['seen']) && request.resource.data.seen == request.time) ||
@@ -28,7 +29,10 @@ service cloud.firestore {
       ));
 
       // Rutinas, entrenamientos, peso y plan: solo el dueño.
-      match /items/{doc} { allow read, write: if signed() && request.auth.uid == uid; }
+      match /items/{doc} {
+        allow read, write: if signed() && request.auth.uid == uid;
+        allow read, delete: if isAdmin();
+      }
     }
 
     // Teléfonos: guarda cuándo arrancó la primera prueba en ese celu y qué cuentas lo usaron.
@@ -53,6 +57,12 @@ service cloud.firestore {
         && request.resource.data.os is string && request.resource.data.os.size() < 4
         && request.resource.data.d is string && request.resource.data.d.size() < 40;
       allow read: if isAdmin();
+    }
+
+    // Aviso para todos los usuarios: lo publica Favio.
+    match /config/{d} {
+      allow read: if signed();
+      allow write: if isAdmin();
     }
 
     // Pagos informados por transferencia.
