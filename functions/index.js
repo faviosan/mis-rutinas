@@ -21,7 +21,7 @@ Reglas:
 - No inventes ejercicios. Si algo no se lee, omítelo.`;
 
 exports.leerRutina = onCall(
-  { region: 'southamerica-east1', secrets: [KEY], timeoutSeconds: 120, memory: '512MiB' },
+  { region: 'southamerica-east1', secrets: [KEY], timeoutSeconds: 120, memory: '512MiB', invoker: 'public', cors: true },
   async (req) => {
     try { return await leer(req); } catch (e) {
       if (e instanceof HttpsError) throw e;
