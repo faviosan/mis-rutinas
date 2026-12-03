@@ -522,7 +522,7 @@ function genWeek(wk){const P=S.profile,rot=ROT[P.goal];
   const r=norm({title:`Semana ${wk} · Día ${d+1}`,blocks});r.plan={w:wk,d,type};S.routines.push(r);ids.push(r.id);put('routine',r)}
  S.plan={id:'plan',week:wk,ids,created:Date.now()};put('plan',S.plan)}
 function genOne(){const P=S.profile,rot=ROT[P.goal],type=rot[Math.floor(Math.random()*rot.length)];
- const d=new Date(),r=norm({title:`Mi rutina ${d.getDate()}/${d.getMonth()+1} · ${TYN[type]}`,blocks:genDay(type,1,new Set())});S.routines.unshift(r);put('routine',r);return r}
+ const d=new Date(),r=norm({title:`Mi rutina ${d.getDate()}/${d.getMonth()+1} · ${TYN[type]}`,blocks:genDay(type,1,new Set())});r.gen=type;S.routines.unshift(r);put('routine',r);return r}
 function planCard(){const P=S.profile;
  if(!P)return `<section class="card stack"><div><h2>Tu plan de WODs</h2><p class="sub">Respondé unas preguntas y te armo la semana completa con lo que tengas a mano. Cuando la termines, generás la siguiente, un poco más exigente.</p></div><button class="btn pri" data-a="quiz">Armar mi plan</button></section>`;
  const pr=S.routines.filter(r=>r.plan).sort((a,b)=>a.plan.d-b.plan.d),done=r=>S.sessions.some(s=>s.rid===r.id),nd=pr.filter(done).length,next=pr.find(r=>!done(r));
@@ -530,7 +530,8 @@ function planCard(){const P=S.profile;
  if(!pr.length)return `<section class="card stack"><div><h2>Tu plan de WODs</h2><p class="sub">Ya tengo tus datos. Te armo la semana de WODs: AMRAP, EMOM, Por tiempo y Tabata.</p></div><button class="btn pri" data-a="nextwk">Armar semana ${S.plan?S.plan.week+1:1}</button><button class="btn" data-a="quiz">Revisar mis datos</button></section>`;
  return `<section class="board"><div class="board-h"><div class="row"><h2 class="sp">Semana ${wk}${dl?' · descarga':''}</h2><span class="chip" style="background:#ffffff22;color:#fff">${nd} de ${pr.length}</span></div><p class="sub">${esc(GOALS[P.goal][0])} · ${LVL[P.lvl][0]} · ${P.days} días · ${P.min} min${dl?' · semana más liviana para recuperar':''}</p></div>
  ${pr.map(r=>{const ok=done(r),bl=r.blocks.filter(b=>b.name!=='Entrada en calor'&&b.name!=='Zona media');return `<div class="blk"><div class="row"><div class="sp"><h3>${ok?'✓ ':''}Día ${r.plan.d+1}${r===next?' <span class="chip">Te toca</span>':''}</h3><p class="sub" style="margin:2px 0 0">${esc(bl.map(b=>b.name==='Fuerza'?'Fuerza':blockLine(b)).join(' + '))}</p></div><button class="btn sm ${r===next?'pri':''}" data-start="${r.id}">Empezar</button><button class="btn sm" data-open="${r.id}">Ver</button></div></div>`}).join('')}
- <div class="blk row"><button class="btn ${next?'':'pri'} sp" data-a="nextwk">Generar semana ${wk+1}</button><button class="btn" data-a="quiz">Mis datos</button></div></section>
+ <div class="blk row"><button class="btn ${next?'':'pri'} sp" data-a="nextwk">Generar semana ${wk+1}</button><button class="btn" data-a="quiz">Mis datos</button></div>
+ <div class="blk"><button class="btn ${S.conf==='rewk'?'pri':''}" data-a="rewk" style="width:100%">${S.conf==='rewk'?'¿Seguro? Tocá de nuevo':'No me gusta: rearmar la semana '+wk}</button></div></section>
  <button class="btn" data-a="one" style="width:100%">Generame una rutina suelta para hoy</button>`}
 function vQuiz(){const q=S.q;const C=(k,opts)=>`<div class="row" style="gap:8px">${opts.map(([v,l])=>`<button class="btn sm" data-a="qset" data-k="${k}" data-v="${v}" aria-pressed="${String(q[k])===String(v)}" ${String(q[k])===String(v)?'style="background:var(--ink);color:var(--bg);border-color:var(--ink)"':''}>${esc(l)}</button>`).join('')}</div>`;
  return `<div class="row"><button class="btn ghost sm" data-go="list">← Rutinas</button></div><h1 style="margin-top:8px">Tu plan</h1><p class="sub">Con esto armo tus rutinas. Lo podés cambiar cuando quieras.</p>
@@ -563,7 +564,7 @@ function genFunWeek(wk){const P=S.profile;
  for(let d=0;d<P.days;d++){const blocks=genCircuit(wk,avoid);avoid=new Set(blocks[1].exercises.map(e=>e.name));
   const r=norm({title:`Funcional · Semana ${wk} · Día ${d+1}`,blocks});r.cat='fun';r.fun={w:wk,d};S.routines.push(r);ids.push(r.id);put('routine',r)}
  S.fplan={id:'fplan',week:wk,ids,created:Date.now()};put('fplan',S.fplan)}
-function genFunOne(){const d=new Date(),r=norm({title:`Circuito ${d.getDate()}/${d.getMonth()+1}`,blocks:genCircuit(1,new Set())});r.cat='fun';S.routines.unshift(r);put('routine',r);return r}
+function genFunOne(){const d=new Date(),r=norm({title:`Circuito ${d.getDate()}/${d.getMonth()+1}`,blocks:genCircuit(1,new Set())});r.cat='fun';r.gen='fun';S.routines.unshift(r);put('routine',r);return r}
 function funCard(){const P=S.profile;
  if(!P)return `<section class="card stack"><div><h2>Tu plan de funcional</h2><p class="sub">Respondé unas preguntas y te armo la semana: entrada en calor y un circuito por estaciones con lo que tengas a mano. Cuando la termines, generás la siguiente.</p></div><button class="btn pri" data-a="quiz">Armar mi plan</button></section>`;
  const pr=S.routines.filter(r=>r.fun).sort((a,b)=>a.fun.d-b.fun.d),done=r=>S.sessions.some(s=>s.rid===r.id),nd=pr.filter(done).length,next=pr.find(r=>!done(r));
@@ -571,7 +572,8 @@ function funCard(){const P=S.profile;
  if(!pr.length)return `<section class="card stack"><div><h2>Tu plan de funcional</h2><p class="sub">Ya tengo tus datos. Te armo la semana de circuitos: entrada en calor y estaciones con lo que tenés a mano.</p></div><button class="btn pri" data-a="nextfun">Armar semana ${S.fplan?S.fplan.week+1:1}</button><button class="btn" data-a="quiz">Revisar mis datos</button></section>`;
  return `<section class="board"><div class="board-h"><div class="row"><h2 class="sp">Funcional · Semana ${wk}${dl?' · descarga':''}</h2><span class="chip" style="background:#ffffff22;color:#fff">${nd} de ${pr.length}</span></div><p class="sub">${LVL[P.lvl][0]} · ${P.days} días · ${P.st||10} estaciones · ${P.vu||3} vueltas${dl?' · semana más liviana para recuperar':''}</p></div>
  ${pr.map(r=>{const ok=done(r),c=r.blocks.find(b=>b.type==='circuit');return `<div class="blk"><div class="row"><div class="sp"><h3>${ok?'✓ ':''}Día ${r.fun.d+1}${r===next?' <span class="chip">Te toca</span>':''}</h3><p class="sub" style="margin:2px 0 0">${c?`${c.exercises.length} estaciones · ${c.work}/${c.rest} · ${c.rounds} vueltas · ~${funMin(c)+5} min`:''}</p></div><button class="btn sm ${r===next?'pri':''}" data-start="${r.id}">Empezar</button><button class="btn sm" data-open="${r.id}">Ver</button></div></div>`}).join('')}
- <div class="blk row"><button class="btn ${next?'':'pri'} sp" data-a="nextfun">Generar semana ${wk+1}</button><button class="btn" data-a="quiz">Mis datos</button></div></section>
+ <div class="blk row"><button class="btn ${next?'':'pri'} sp" data-a="nextfun">Generar semana ${wk+1}</button><button class="btn" data-a="quiz">Mis datos</button></div>
+ <div class="blk"><button class="btn ${S.conf==='refun'?'pri':''}" data-a="refun" style="width:100%">${S.conf==='refun'?'¿Seguro? Tocá de nuevo':'No me gusta: rearmar la semana '+wk}</button></div></section>
  <button class="btn" data-a="funone" style="width:100%">Generame un circuito suelto para hoy</button>`}
 function vFun(){const L=S.routines.filter(r=>r.cat==='fun'&&!r.fun);
  return `<header><h1>Mis rutinas</h1><p class="sub">${esc(today())}</p></header>${segHTML()}<div class="stack" style="margin-top:16px">${funCard()}
@@ -671,6 +673,9 @@ function A(a,t){const v=t.dataset.v;
  case 'nextwk':genWeek((S.plan?S.plan.week:0)+1);render();scrollTo(0,0);break;
  case 'one':{const r=genOne();S.sel=r.id;S.view='detail';render();scrollTo(0,0);break}
  case 'mode':S.mode=v==='fun'?'fun':'wod';try{localStorage.setItem('rutinas.mode',S.mode)}catch(e){}render();break;
+ case 'regen':{const r=S.routines.find(x=>x.id===S.sel);if(r){regen(r);render();scrollTo(0,0)}break}
+ case 'rewk':if(S.conf!=='rewk'){S.conf='rewk';render();break}S.conf=null;genWeek(S.plan?S.plan.week:1);render();break;
+ case 'refun':if(S.conf!=='refun'){S.conf='refun';render();break}S.conf=null;genFunWeek(S.fplan?S.fplan.week:1);render();break;
  case 'nextfun':genFunWeek((S.fplan?S.fplan.week:0)+1);render();scrollTo(0,0);break;
  case 'funone':{const r=genFunOne();S.sel=r.id;S.view='detail';render();scrollTo(0,0);break}
  case 'tvlocal':case 'tvexit':case 'tvmode':case 'tvpp':tvAct(a);break;
@@ -702,7 +707,13 @@ function vDetail(){const r=S.routines.find(x=>x.id===S.sel);if(!r){S.view='list'
   const del=S.confirmDel===r.id;
   return `<div class="row"><button class="btn ghost sm" data-go="list">← Rutinas</button></div>
   <div class="stack" style="margin-top:10px">${boardHTML(r)}
-  <div class="row"><button class="btn pri" data-start="${r.id}" style="flex:1">Empezar rutina</button><button class="btn" data-edit="${r.id}">Editar</button><button class="btn" data-del="${r.id}">${del?'¿Seguro? Borrar':'Borrar'}</button></div></div>`}
+  <div class="row"><button class="btn pri" data-start="${r.id}" style="flex:1">Empezar rutina</button><button class="btn" data-edit="${r.id}">Editar</button><button class="btn" data-del="${r.id}">${del?'¿Seguro? Borrar':'Borrar'}</button></div>
+  ${canRegen(r)&&S.profile?`<button class="btn" data-a="regen" style="width:100%">No me gusta: armame otra</button><p class="note" style="margin:-4px 0 0;text-align:center">Mismo tipo de día, con otros ejercicios.</p>`:''}</div>`}
+function canRegen(r){return !!(r.plan||r.fun||r.gen||(/^(Mi rutina|Circuito) \d/.test(r.title)))}
+function regen(r){const av=new Set(r.blocks.flatMap(b=>b.exercises.map(e=>e.name)));
+ if(r.fun||r.cat==='fun')r.blocks=genCircuit(r.fun?r.fun.w:1,av);
+ else{const rot=ROT[S.profile.goal],type=r.plan?r.plan.type:(r.gen&&r.gen!=='fun'?r.gen:rot[Math.floor(Math.random()*rot.length)]);r.blocks=genDay(type,r.plan?r.plan.w:1,av)}
+ const n=norm(structuredClone(r));r.blocks=n.blocks;put('routine',r)}
 
 function vEdit(){const r=S.edit;
   return `<div class="row"><h2 class="sp">${S.isNew?'Revisa la rutina':'Editar rutina'}</h2></div>
