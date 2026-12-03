@@ -628,7 +628,7 @@ setInterval(()=>{if(tvLocal)tvSync()},200);
 
 /* ---------- ajustes: datos, borrar y reiniciar ---------- */
 const noEx=()=>{try{return localStorage.getItem('rutinas.noej')==='1'}catch(e){return false}};
-function setCard(){const c=S.conf,fun=S.mode==='fun',B=(a,l,d)=>`<button class="btn ${c===a?'pri':''}" data-a="${a}" style="width:100%">${c===a?'¿Seguro? Tocá de nuevo para confirmar':l}</button><p class="note" style="margin:4px 0 0">${d}</p>`;
+function setCard(){if(typeof isAlumno==='function'&&isAlumno())return acctHTML();const c=S.conf,fun=S.mode==='fun',B=(a,l,d)=>`<button class="btn ${c===a?'pri':''}" data-a="${a}" style="width:100%">${c===a?'¿Seguro? Tocá de nuevo para confirmar':l}</button><p class="note" style="margin:4px 0 0">${d}</p>`;
  return `<div class="card stack"><h2>Rutinas y datos</h2>
  <div><button class="btn" data-a="quiz" style="width:100%">Mis datos y elementos</button><p class="note" style="margin:4px 0 0">Marcá o desmarcá lo que tenés (barra, pesa rusa, soga…), tu nivel, los días y el tiempo. Al guardar se rearma la semana.</p></div>
  <div>${B(fun?'delfun':'delwod',fun?'Borrar el plan de funcional':'Borrar el plan de WODs','Borra la semana armada para que armes otra desde la semana 1.')}</div>
@@ -687,7 +687,7 @@ function A(a,t){const v=t.dataset.v;
  }}
 
 /* ---------- views ---------- */
-function vList(){if(S.mode==='fun')return vFun();
+function vList(){if(typeof alumnoView==='function'){const av=alumnoView();if(av)return av}if(S.mode==='fun')return vFun();
   const add=`<section class="card stack"><div><h2>Añadir rutina</h2><p class="sub">Copia el mensaje de la rutina en WhatsApp y pégalo aquí. Cada ejercicio en su línea, con • o -.</p></div>
    <div><label class="l" for="addTxt">Texto de la rutina</label><textarea id="addTxt" placeholder="AMRAP 7'&#10;• 5 burpees&#10;• 10 sentadillas con salto">${esc(S.addTxt)}</textarea></div>
    ${S.parsing?.busy?'<div class="status">Leyendo la rutina… tarda unos segundos.</div>':S.parsing?.err?`<div class="status">${esc(S.parsing.err)}</div>`:''}
@@ -707,8 +707,8 @@ function vDetail(){const r=S.routines.find(x=>x.id===S.sel);if(!r){S.view='list'
   const del=S.confirmDel===r.id;
   return `<div class="row"><button class="btn ghost sm" data-go="list">← Rutinas</button></div>
   <div class="stack" style="margin-top:10px">${boardHTML(r)}
-  <div class="row"><button class="btn pri" data-start="${r.id}" style="flex:1">Empezar rutina</button>${r.from&&r.from.lock?'':`<button class="btn" data-edit="${r.id}">Editar</button>`}<button class="btn" data-del="${r.id}">${del?'¿Seguro? Borrar':'Borrar'}</button></div>
-  ${r.from?`<p class="note" style="margin:0;text-align:center">Rutina de tu profe ${esc(r.from.n||'')}${r.from.lock?' · no se puede editar':''}</p>`:''}${typeof sendHTML==='function'?sendHTML(r):''}
+  <div class="row"><button class="btn pri" data-start="${r.id}" style="flex:1">Empezar rutina</button>${r.from?'':`<button class="btn" data-edit="${r.id}">Editar</button>`}<button class="btn" data-del="${r.id}">${del?'¿Seguro? Borrar':'Borrar'}</button></div>
+  ${r.from?`<p class="note" style="margin:0;text-align:center">Rutina de tu profe ${esc(r.from.n||'')} · no se puede editar</p>`:''}${typeof sendHTML==='function'?sendHTML(r):''}
   ${!r.from&&canRegen(r)&&S.profile?`<button class="btn" data-a="regen" style="width:100%">No me gusta: armame otra</button><p class="note" style="margin:-4px 0 0;text-align:center">Mismo tipo de día, con otros ejercicios.</p>`:''}</div>`}
 function canRegen(r){return !!(r.plan||r.fun||r.gen||(/^(Mi rutina|Circuito) \d/.test(r.title)))}
 function regen(r){const av=new Set(r.blocks.flatMap(b=>b.exercises.map(e=>e.name)));

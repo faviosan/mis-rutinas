@@ -719,7 +719,7 @@ setInterval(()=>{if(tvLocal)tvSync()},200);
 
 /* ---------- ajustes: datos, borrar y reiniciar ---------- */
 const noEx=()=>{try{return localStorage.getItem('rutinas.noej')==='1'}catch(e){return false}};
-function setCard(){const c=S.conf,fun=S.mode==='fun',B=(a,l,d)=>`<button class="btn ${c===a?'pri':''}" data-a="${a}" style="width:100%">${c===a?'¿Seguro? Tocá de nuevo para confirmar':l}</button><p class="note" style="margin:4px 0 0">${d}</p>`;
+function setCard(){if(typeof isAlumno==='function'&&isAlumno())return acctHTML();const c=S.conf,fun=S.mode==='fun',B=(a,l,d)=>`<button class="btn ${c===a?'pri':''}" data-a="${a}" style="width:100%">${c===a?'¿Seguro? Tocá de nuevo para confirmar':l}</button><p class="note" style="margin:4px 0 0">${d}</p>`;
  return acctHTML()+`<div class="card stack"><h2>Rutinas y datos</h2>
  <div><button class="btn" data-a="quiz" style="width:100%">Mis datos y elementos</button><p class="note" style="margin:4px 0 0">Marcá o desmarcá lo que tenés (barra, pesa rusa, soga…), tu nivel, los días y el tiempo. Al guardar se rearma la semana.</p></div>
  <div>${B(fun?'delfun':'delwod',fun?'Borrar el plan de funcional':'Borrar el plan de WODs','Borra la semana armada para que armes otra desde la semana 1.')}</div>
@@ -755,7 +755,7 @@ const BRAND=`<div class="gbrand"><img src="icon-192.png" alt=""><b>Ronda</b></di
 function gateDraw(){const g=gateEl();if(!GATE){g.hidden=true;g.innerHTML='';document.body.style.overflow='';return}
  g.hidden=false;document.body.style.overflow='hidden';let h='';const W=(t,l,c)=>`<a class="btn ${c||''} gbig" href="${WAL(t)}" target="_blank" rel="noopener">${l}</a>`;
  if(GATE==='load')h=BRAND+'<p class="sub">Cargando…</p>';
- else if(GATE==='login')h=BRAND+`<h1>Tu WOD del día, en el celu.</h1><p class="sub">Planes de WOD y funcional armados con lo que tenés, el reloj que te avisa y tu progreso semana a semana.</p>${inApp()?'<div class="status" style="margin-top:16px">Para entrar, abrí Ronda en Chrome o Safari: tocá ⋮ o ··· arriba y elegí «Abrir en el navegador».</div>':'<button class="btn pri gbig" data-a="login">Continuar con Google</button>'}<p class="note" style="margin-top:12px">7 días gratis. Sin tarjeta.</p>`;
+ else if(GATE==='login')h=BRAND+`${joinCode()?`<div class="status" style="margin-bottom:14px">Tu profe te invitó a Ronda. Entrá con tu Gmail y te llegan sus rutinas.</div>`:''}<h1>Tu WOD del día, en el celu.</h1><p class="sub">Planes de WOD y funcional armados con lo que tenés, el reloj que te avisa y tu progreso semana a semana.</p>${inApp()?'<div class="status" style="margin-top:16px">Para entrar, abrí Ronda en Chrome o Safari: tocá ⋮ o ··· arriba y elegí «Abrir en el navegador».</div>':'<button class="btn pri gbig" data-a="login">Continuar con Google</button>'}<p class="note" style="margin-top:12px">7 días gratis. Sin tarjeta.</p>`;
  else if(GATE==='pay'||GATE==='paysheet')h=BRAND+`<h1>${GATE==='pay'?'Terminó tu prueba gratis':'Activar mes'}</h1><p class="sub">${ACCT&&ACCT.profe?'$15.000 por mes (plan Profe)':PRICE+' por mes'}. Transferí desde cualquier banco o billetera al alias:</p><div class="alias"><b>${ALIAS}</b><button class="btn sm" data-a="copyalias">Copiar</button></div>
   <label class="btn gbig"><input type="file" accept="image/*,application/pdf" id="comp" hidden><span id="compt">Adjuntar comprobante (opcional)</span></label>
   <button class="btn pri gbig" data-a="paysent">Ya transferí</button><p class="note" style="margin-top:10px">Se activa al instante. Si en 48 h no se confirma el pago, se vuelve a bloquear.</p>
@@ -852,7 +852,7 @@ async function rondaAct(a,t){const i=t.dataset.i,v=t.dataset.v,A=ADM||{};
  case 'avisook':{const b=document.getElementById('raviso');if(b)b.remove();try{localStorage.setItem('ronda.aviso',t.dataset.v)}catch(e){}break}
  case 'admprof':{t.disabled=true;const u=A.users.find(x=>x.id===v);const c=await FB.setProfe(u,!u.profe);toastR(u.profe?'Ya no es Profe':'Ahora es Profe. Código: '+c);admLoad();break}
  case 'pjoin':{const i=document.getElementById('pcode');t.disabled=true;try{const n=await FB.joinProfe(i&&i.value);ACCT=await FB.account();toastR('Listo, ahora recibís las rutinas de '+n);render()}catch(e){toastR(e.message==='self'?'Ese es tu propio código':'Ese código no existe. Revisalo con tu profe.');t.disabled=false}break}
- case 'pleave':if(PROF.cl!==1){PROF.cl=1;render();break}PROF.cl=0;await FB.leaveProfe();ACCT=await FB.account();toastR('Dejaste de recibir rutinas de tu profe');render();break;
+ case 'pleave':if(PROF.cl!==1){PROF.cl=1;render();break}PROF.cl=0;await FB.leaveProfe();ACCT=await FB.account();toastR('Listo. Ya podés armar tus propias rutinas.');S.view='list';render();break;
  case 'pcopy':{const l=APPURL+'/?profe='+ACCT.code;try{await navigator.clipboard.writeText(l);toastR('Link copiado')}catch(e){toastR(l)}break}
  case 'psnd':S.snd={rid:S.sel,sel:{},lock:false,all:true};profLoad();render();break;
  case 'psndx':S.snd=null;render();break;
@@ -860,7 +860,7 @@ async function rondaAct(a,t){const i=t.dataset.i,v=t.dataset.v,A=ADM||{};
  case 'pslock':S.snd.lock=v==='1';render();break;
  case 'psone':S.snd.sel[v]=!S.snd.sel[v];render();break;
  case 'psgo':{const r=S.routines.find(x=>x.id===S.snd.rid),al=PROF.al||[],to=S.snd.all?al.map(x=>x.id):al.filter(x=>S.snd.sel[x.id]).map(x=>x.id);if(!to.length){toastR('Elegí al menos un alumno');break}
-  t.disabled=true;t.textContent='Enviando…';const o=structuredClone(r);delete o.plan;delete o.fun;delete o.gen;delete o.from;await FB.send(o,to,S.snd.lock);S.snd=null;PROF.sent=null;toastR('Enviada a '+to.length+(to.length===1?' alumno':' alumnos'));profLoad();render();break}
+  t.disabled=true;t.textContent='Enviando…';const o=structuredClone(r);delete o.plan;delete o.fun;delete o.gen;delete o.from;await FB.send(o,to,true);S.snd=null;PROF.sent=null;toastR('Enviada a '+to.length+(to.length===1?' alumno':' alumnos'));profLoad();render();break}
  case 'pstat':{const x=(PROF.sent||[]).find(y=>y.id===v);if(x){PROF.st[v]=await FB.sentStatus(v,x.to);render()}break}
  case 'admblk':{t.disabled=true;const u=A.users.find(x=>x.id===v);await FB.setBlocked(v,!(u&&u.blocked));admLoad();break}
  case 'share':t.disabled=true;await shareImg();t.disabled=false;break;
@@ -896,7 +896,7 @@ async function profInit(){if(!window.FB||!FB.user||!ACCT)return;
  if(j){try{localStorage.removeItem('ronda.join')}catch(e){}if(!ACCT.profe&&ACCT.code!==j){try{const n=await FB.joinProfe(j);ACCT=await FB.account();toastR('Listo, ahora recibís las rutinas de '+n)}catch(e){toastR('El código de profe no es válido')}}}
  if(ACCT.profe)profLoad();
  try{const L=await FB.inbox();let n=0;for(const x of L){if(x.got)continue;let o;try{o=JSON.parse(x.json)}catch(e){continue}
-  const r=norm(o);r.id='p-'+x.id;r.from={n:x.fromName,lock:x.lock,ib:x.id};r.created=Date.now();if(!S.routines.some(y=>y.id===r.id)){S.routines.unshift(r);put('routine',r);n++}
+  const r=norm(o);r.id='p-'+x.id;r.from={n:x.fromName,lock:true,ib:x.id};r.created=Date.now();if(!S.routines.some(y=>y.id===r.id)){S.routines.unshift(r);put('routine',r);n++}
   try{await FB.markInbox(x.id,'got')}catch(e){}}
   if(n){toastR(n===1?'Tu profe te mandó una rutina nueva':'Tu profe te mandó '+n+' rutinas nuevas');render()}}catch(e){console.warn(e)}}
 function rondaDone(r){if(window.FB&&FB.user&&r.from&&r.from.ib)FB.markInbox(r.from.ib,'done').catch(()=>{})}
@@ -909,12 +909,12 @@ function profHTML(){if(!HASFB||!window.FB||!FB.user||!ACCT)return'';
   ${al==null?'<p class="note">Cargando alumnos…</p>':al.length?al.map(a=>`<p class="note" style="margin:0">• ${esc(a.name||a.email)}${a.seen?' · entró el '+fd(a.seen):''}</p>`).join(''):'<p class="note">Todavía no se sumó nadie.</p>'}
   <p class="note" style="margin:0">Para mandar una rutina, abrila y tocá «Enviar a mis alumnos».</p></div>`}
  if(isAdm())return'';
- if(ACCT.prof)return `<div class="card stack"><h2>Tu profe</h2><p class="sub" style="margin:0">Recibís las rutinas de <b>${esc(ACCT.profName||'tu profe')}</b>. Te aparecen en Rutinas.</p><button class="btn" data-a="pleave">${PROF.cl?'¿Seguro? Tocá de nuevo':'Dejar de recibir'}</button></div>`;
+ if(ACCT.prof)return `<div class="card stack"><h2>Tu profe</h2><p class="sub" style="margin:0">Recibís las rutinas de <b>${esc(ACCT.profName||'tu profe')}</b>. Te aparecen en Rutinas.</p><p class="note" style="margin:0">En modo alumno no armás rutinas propias. Si te desligás de tu profe, podés armar las tuyas y la cuota de Ronda sigue igual.</p><button class="btn" data-a="pleave">${PROF.cl?'¿Seguro? Dejás de recibir sus rutinas':'Desligarme de mi profe'}</button></div>`;
  return `<div class="card stack"><h2>¿Tenés profe?</h2><p class="sub" style="margin:0">Si tu profe usa Ronda, poné su código y te llegan sus rutinas.</p><input type="text" id="pcode" placeholder="Ej.: JUAN123" autocomplete="off" style="text-transform:uppercase"><button class="btn" data-a="pjoin">Unirme</button></div>`}
 function sendHTML(r){if(!HASFB||!ACCT||!ACCT.profe||r.from)return'';const sd=S.snd&&S.snd.rid===r.id?S.snd:null,al=PROF.al;
  const prev=(PROF.sent||[]).filter(x=>x.rid===r.id);
  const nm=id=>{const a=(al||[]).find(x=>x.id===id);return a?(a.name||a.email):'Alumno'};
- const hist=prev.map(x=>{const st=PROF.st[x.id];return `<div class="note" style="margin:0">Enviada el ${fd(x.t)} a ${x.to.length} ${x.to.length===1?'alumno':'alumnos'}${x.lock?' · fija':' · editable'} ${st?'':`<button class="btn sm" data-a="pstat" data-v="${x.id}">Ver quién la hizo</button>`}
+ const hist=prev.map(x=>{const st=PROF.st[x.id];return `<div class="note" style="margin:0">Enviada el ${fd(x.t)} a ${x.to.length} ${x.to.length===1?'alumno':'alumnos'}${st?'':`<button class="btn sm" data-a="pstat" data-v="${x.id}">Ver quién la hizo</button>`}
   ${st?x.to.map(u=>`<br>${st[u]&&st[u].done?'✓':st[u]&&st[u].got?'·':'○'} ${esc(nm(u))}${st[u]&&st[u].done?' — la hizo el '+fd(st[u].done):st[u]&&st[u].got?' — la recibió':' — todavía no abrió la app'}`).join(''):''}</div>`}).join('');
  if(!sd)return `<button class="btn" data-a="psnd" style="width:100%">Enviar a mis alumnos</button>${hist}`;
  const C=(on,a,l,v)=>`<button class="btn sm" data-a="${a}" ${v?`data-v="${v}"`:''} aria-pressed="${on}" ${on?'style="background:var(--ink);color:var(--bg);border-color:var(--ink)"':''}>${l}</button>`;
@@ -922,8 +922,16 @@ function sendHTML(r){if(!HASFB||!ACCT||!ACCT.profe||r.from)return'';const sd=S.s
  ${al==null?'<p class="note">Cargando alumnos…</p>':!al.length?'<p class="note">Todavía no tenés alumnos. Pasales tu link desde Ajustes.</p>':`
  <div class="row" style="gap:8px">${C(sd.all,'psall','A todos','1')}${C(!sd.all,'psall','Elegir','0')}</div>
  ${sd.all?'':`<div class="row" style="gap:8px">${al.map(a=>C(!!sd.sel[a.id],'psone',esc((a.name||a.email).split(' ')[0]),a.id)).join('')}</div>`}
- <div class="row" style="gap:8px">${C(!sd.lock,'pslock','Pueden editarla','0')}${C(sd.lock,'pslock','Fija, sin cambios','1')}</div>
+ <p class="note" style="margin:0">Tus alumnos la ven tal cual: no la pueden editar.</p>
  <button class="btn pri" data-a="psgo">Enviar</button>`}<button class="btn ghost sm" data-a="psndx">Cancelar</button></div>`}
+
+function joinCode(){try{return localStorage.getItem('ronda.join')}catch(e){return null}}
+function isAlumno(){return !!(HASFB&&window.FB&&FB.user&&ACCT&&ACCT.prof&&!ACCT.profe&&!isAdm())}
+function alumnoView(){if(!isAlumno())return'';const L=S.routines.filter(r=>r.from).sort((a,b)=>(b.created||0)-(a.created||0)),done=r=>S.sessions.some(x=>x.rid===r.id);
+ return `<header><h1>Mis rutinas</h1><p class="sub">${esc(today())}</p>${pillHTML()}</header><div class="stack" style="margin-top:16px">
+ <div class="card"><h2 style="margin:0">De tu profe ${esc(ACCT.profName||'')}</h2><p class="sub" style="margin:4px 0 0">Te llegan acá apenas te las manda.</p></div>
+ ${L.length?L.map(r=>`<article class="card"><h3>${done(r)?'✓ ':''}${esc(r.title)}</h3><p class="sub">${r.blocks.length} bloques · ${r.blocks.reduce((n,b)=>n+b.exercises.length,0)} ejercicios</p><div class="row" style="margin-top:12px"><button class="btn pri" data-start="${r.id}">Empezar</button><button class="btn" data-open="${r.id}">Ver</button></div></article>`).join(''):'<div class="card empty">Todavía no te mandó rutinas. Cuando lo haga, te aparecen acá.</div>'}
+ ${spHTML()}</div>`}
 /* ---------- calendario y peso ---------- */
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const dkey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
@@ -970,7 +978,7 @@ function A(a,t){const v=t.dataset.v;
  }}
 
 /* ---------- views ---------- */
-function vList(){if(S.mode==='fun')return vFun();
+function vList(){if(typeof alumnoView==='function'){const av=alumnoView();if(av)return av}if(S.mode==='fun')return vFun();
   const add=`<section class="card stack"><div><h2>Añadir rutina</h2><p class="sub">${HASFB?'Sacale una foto a la pizarra o al papel, o pegá el texto de la rutina.':'Copia el mensaje de la rutina en WhatsApp y pégalo aquí. Cada ejercicio en su línea, con • o -.'}</p></div>${HASFB?`<label class="btn" style="width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:8px"><input type="file" accept="image/*" id="fImg" hidden>${S.addImg?'Cambiar foto':'Sacar o elegir foto'}</label>${S.addImg?`<img class="thumb" src="${S.addImg.url}" alt="Foto de la rutina">`:''}`:''}
    <div><label class="l" for="addTxt">Texto de la rutina</label><textarea id="addTxt" placeholder="AMRAP 7'&#10;• 5 burpees&#10;• 10 sentadillas con salto">${esc(S.addTxt)}</textarea></div>
    ${S.parsing?.busy?'<div class="status">Leyendo la rutina… tarda unos segundos.</div>':S.parsing?.err?`<div class="status">${esc(S.parsing.err)}</div>`:''}
@@ -990,8 +998,8 @@ function vDetail(){const r=S.routines.find(x=>x.id===S.sel);if(!r){S.view='list'
   const del=S.confirmDel===r.id;
   return `<div class="row"><button class="btn ghost sm" data-go="list">← Rutinas</button></div>
   <div class="stack" style="margin-top:10px">${boardHTML(r)}
-  <div class="row"><button class="btn pri" data-start="${r.id}" style="flex:1">Empezar rutina</button>${r.from&&r.from.lock?'':`<button class="btn" data-edit="${r.id}">Editar</button>`}<button class="btn" data-del="${r.id}">${del?'¿Seguro? Borrar':'Borrar'}</button></div>
-  ${r.from?`<p class="note" style="margin:0;text-align:center">Rutina de tu profe ${esc(r.from.n||'')}${r.from.lock?' · no se puede editar':''}</p>`:''}${typeof sendHTML==='function'?sendHTML(r):''}
+  <div class="row"><button class="btn pri" data-start="${r.id}" style="flex:1">Empezar rutina</button>${r.from?'':`<button class="btn" data-edit="${r.id}">Editar</button>`}<button class="btn" data-del="${r.id}">${del?'¿Seguro? Borrar':'Borrar'}</button></div>
+  ${r.from?`<p class="note" style="margin:0;text-align:center">Rutina de tu profe ${esc(r.from.n||'')} · no se puede editar</p>`:''}${typeof sendHTML==='function'?sendHTML(r):''}
   ${!r.from&&canRegen(r)&&S.profile?`<button class="btn" data-a="regen" style="width:100%">No me gusta: armame otra</button><p class="note" style="margin:-4px 0 0;text-align:center">Mismo tipo de día, con otros ejercicios.</p>`:''}</div>`}
 function canRegen(r){return !!(r.plan||r.fun||r.gen||(/^(Mi rutina|Circuito) \d/.test(r.title)))}
 function regen(r){const av=new Set(r.blocks.flatMap(b=>b.exercises.map(e=>e.name)));
