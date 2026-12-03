@@ -10,7 +10,9 @@ service cloud.firestore {
 
     // Cuenta: la prueba, el pago y el bloqueo solo los controla el servidor o Favio.
     match /users/{uid} {
-      allow read: if (signed() && request.auth.uid == uid) || isAdmin();
+      allow read: if (signed() && request.auth.uid == uid) || isAdmin()
+        // el profe ve a sus alumnos
+        || (signed() && resource.data.get('prof', '') == request.auth.uid);
       allow create: if signed() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['email', 'name', 'trialStart', 'seen', 'dev'])
         && request.resource.data.seen == request.time
@@ -25,7 +27,10 @@ service cloud.firestore {
         (changed().hasOnly(['seen']) && request.resource.data.seen == request.time) ||
         // cortesía de 48 h: una sola vez por pago (Favio la libera al confirmar)
         (changed().hasOnly(['pendAt']) && request.resource.data.pendAt == request.time
-          && resource.data.get('pendAt', null) == null)
+          && resource.data.get('pendAt', null) == null) ||
+        // unirse a un profe (o dejarlo)
+        (changed().hasOnly(['prof', 'profName']) && (request.resource.data.prof == null
+          || get(/databases/$(database)/documents/users/$(request.resource.data.prof)).data.get('profe', false) == true))
       ));
 
       // Rutinas, entrenamientos, peso y plan: solo el dueño.
@@ -33,6 +38,20 @@ service cloud.firestore {
         allow read, write: if signed() && request.auth.uid == uid;
         allow read, delete: if isAdmin();
       }
+
+      // Rutinas que manda el profe a este alumno.
+      match /inbox/{id} {
+        allow read: if signed() && (request.auth.uid == uid
+          || get(/databases/$(database)/documents/users/$(uid)).data.get('prof', '') == request.auth.uid);
+        allow create: if signed() && request.resource.data.from == request.auth.uid
+          && get(/databases/$(database)/documents/users/$(uid)).data.get('prof', '') == request.auth.uid
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('profe', false) == true;
+        allow update: if signed() && request.auth.uid == uid && changed().hasOnly(['got', 'done']);
+        allow delete: if (signed() && request.auth.uid == uid) || isAdmin();
+      }
+
+      // Lo que mandó el profe.
+      match /sent/{id} { allow read, write: if signed() && request.auth.uid == uid; }
     }
 
     // Teléfonos: guarda cuándo arrancó la primera prueba en ese celu y qué cuentas lo usaron.
@@ -57,6 +76,12 @@ service cloud.firestore {
         && request.resource.data.os is string && request.resource.data.os.size() < 4
         && request.resource.data.d is string && request.resource.data.d.size() < 40;
       allow read: if isAdmin();
+    }
+
+    // Códigos de profe: los crea Favio desde el panel.
+    match /profes/{code} {
+      allow get: if signed();
+      allow write: if isAdmin();
     }
 
     // Aviso para todos los usuarios: lo publica Favio.

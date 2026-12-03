@@ -372,7 +372,7 @@ function finishBlock(){const a=S.active,r=curR(),b=r.blocks[a.bi];
 function resultText(x){if(!x)return'—';if(x.type==='amrap')return x.rounds+(x.rounds===1?' ronda':' rondas')+(x.extra?' + '+x.extra+' reps':'');if(x.type==='fortime'||x.type==='rounds')return fmtUp(x.ms)+(x.n&&x.rounds<x.n?' ('+x.rounds+'/'+x.n+' rondas)':'');if(x.ms)return fmtUp(x.ms);return'Hecho'}
 function saveSession(){const a=S.active,r=curR();
   const s={id:uid6(),rid:r.id,title:r.title,ts:Date.now(),ms:Date.now()-a.t0,blocks:a.results.filter(Boolean),effort:+($('#effort')?.value||0)||null,note:($('#snote')?.value||'').slice(0,500)};
-  S.sessions.push(s);put('session',s);S.lastSession=s.id;S.active=null;S.view='progress';render();scrollTo(0,0)}
+  S.sessions.push(s);put('session',s);if(r.from&&typeof rondaDone==='function')rondaDone(r);S.lastSession=s.id;S.active=null;S.view='progress';render();scrollTo(0,0)}
 
 /* ---------- parse with Claude ---------- */
 const PROMPT=`Eres un entrenador de CrossFit/funcional. Convierte la rutina de la foto o del texto en JSON. Responde SOLO un objeto JSON con esta forma exacta:
@@ -692,7 +692,7 @@ function vList(){if(S.mode==='fun')return vFun();
    <div><label class="l" for="addTxt">Texto de la rutina</label><textarea id="addTxt" placeholder="AMRAP 7'&#10;• 5 burpees&#10;• 10 sentadillas con salto">${esc(S.addTxt)}</textarea></div>
    ${S.parsing?.busy?'<div class="status">Leyendo la rutina… tarda unos segundos.</div>':S.parsing?.err?`<div class="status">${esc(S.parsing.err)}</div>`:''}
    <div class="row"><button class="btn pri sp" id="doParse">Convertir en rutina</button><button class="btn" id="manual">Crear a mano</button></div></section>`;
-  const list=S.routines.filter(r=>!r.plan&&!r.cat).map(r=>`<article class="card"><div class="row"><div class="sp"><h3>${esc(r.title)}</h3><p class="sub">${r.blocks.length} bloques · ${r.blocks.reduce((n,b)=>n+b.exercises.length,0)} ejercicios${r.id===EXAMPLE.id?' · ejemplo':''}</p></div></div>
+  const list=S.routines.filter(r=>!r.plan&&!r.cat).map(r=>`<article class="card"><div class="row"><div class="sp"><h3>${esc(r.title)}</h3><p class="sub">${r.blocks.length} bloques · ${r.blocks.reduce((n,b)=>n+b.exercises.length,0)} ejercicios${r.id===EXAMPLE.id?' · ejemplo':''}${r.from?' · de tu profe '+esc(r.from.n||''):''}</p></div></div>
     <div class="row" style="margin-top:8px">${r.blocks.map(b=>`<span class="chip g">${esc(b.name)}: ${esc(blockLine(b))}</span>`).join('')}</div>
     <div class="row" style="margin-top:12px"><button class="btn pri" data-start="${r.id}">Empezar</button><button class="btn" data-open="${r.id}">Ver</button></div></article>`).join('');
   return `<header><h1>Mis rutinas</h1><p class="sub">${esc(today())}</p></header>${segHTML()}
@@ -707,8 +707,9 @@ function vDetail(){const r=S.routines.find(x=>x.id===S.sel);if(!r){S.view='list'
   const del=S.confirmDel===r.id;
   return `<div class="row"><button class="btn ghost sm" data-go="list">← Rutinas</button></div>
   <div class="stack" style="margin-top:10px">${boardHTML(r)}
-  <div class="row"><button class="btn pri" data-start="${r.id}" style="flex:1">Empezar rutina</button><button class="btn" data-edit="${r.id}">Editar</button><button class="btn" data-del="${r.id}">${del?'¿Seguro? Borrar':'Borrar'}</button></div>
-  ${canRegen(r)&&S.profile?`<button class="btn" data-a="regen" style="width:100%">No me gusta: armame otra</button><p class="note" style="margin:-4px 0 0;text-align:center">Mismo tipo de día, con otros ejercicios.</p>`:''}</div>`}
+  <div class="row"><button class="btn pri" data-start="${r.id}" style="flex:1">Empezar rutina</button>${r.from&&r.from.lock?'':`<button class="btn" data-edit="${r.id}">Editar</button>`}<button class="btn" data-del="${r.id}">${del?'¿Seguro? Borrar':'Borrar'}</button></div>
+  ${r.from?`<p class="note" style="margin:0;text-align:center">Rutina de tu profe ${esc(r.from.n||'')}${r.from.lock?' · no se puede editar':''}</p>`:''}${typeof sendHTML==='function'?sendHTML(r):''}
+  ${!r.from&&canRegen(r)&&S.profile?`<button class="btn" data-a="regen" style="width:100%">No me gusta: armame otra</button><p class="note" style="margin:-4px 0 0;text-align:center">Mismo tipo de día, con otros ejercicios.</p>`:''}</div>`}
 function canRegen(r){return !!(r.plan||r.fun||r.gen||(/^(Mi rutina|Circuito) \d/.test(r.title)))}
 function regen(r){const av=new Set(r.blocks.flatMap(b=>b.exercises.map(e=>e.name)));
  if(r.fun||r.cat==='fun')r.blocks=genCircuit(r.fun?r.fun.w:1,av);

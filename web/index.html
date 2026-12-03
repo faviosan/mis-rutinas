@@ -221,13 +221,13 @@ const FB={
    if(!ok)await setDoc(r,{email:u.email||'',name:u.displayName||'',trialStart:serverTimestamp(),seen:serverTimestamp()})}
   else{try{await updateDoc(r,{seen:serverTimestamp()})}catch(e){}}
   d=await getDoc(r);const x=d.data()||{};
-  return{trial:ms(x.trialStart)||Date.now(),paid:ms(x.paidUntil),pendAt:ms(x.pendAt),blocked:!!x.blocked}},
+  return{trial:ms(x.trialStart)||Date.now(),paid:ms(x.paidUntil),pendAt:ms(x.pendAt),blocked:!!x.blocked,profe:!!x.profe,code:x.code||'',prof:x.prof||'',profName:x.profName||''}},
  col(){const uid=FB.user.uid,c=collection(db,'users',uid,'items');
   return{doc:id=>({set:o=>setDoc(doc(db,'users',uid,'items',String(id)),o),delete:()=>deleteDoc(doc(db,'users',uid,'items',String(id)))}),
    async get(){const r=await getDocs(c);return{empty:r.empty,docs:r.docs.map(d=>({data:()=>d.data()}))}}}},
- async pay(file){const u=FB.user;let path='';
+ async pay(file,amt){const u=FB.user;let path='';
   if(file){path='comprobantes/'+u.uid+'/'+Date.now()+'_'+file.name.replace(/[^\w.\-]/g,'_');await uploadBytes(ref(stg,path),file,{contentType:file.type||'application/octet-stream'})}
-  await addDoc(collection(db,'payments'),{uid:u.uid,email:u.email||'',name:u.displayName||'',file:path,status:'pend',createdAt:serverTimestamp()});
+  await addDoc(collection(db,'payments'),{uid:u.uid,email:u.email||'',name:u.displayName||'',file:path,amt:amt||5000,status:'pend',createdAt:serverTimestamp()});
   try{await updateDoc(doc(db,'users',u.uid),{pendAt:serverTimestamp()})}catch(e){}
   return FB.account()},
  async pending(){const r=await getDocs(query(collection(db,'payments'),where('status','==','pend')));const L=[];r.forEach(d=>L.push(Object.assign({id:d.id},d.data(),{t:ms(d.data().createdAt)})));return L.sort((a,b)=>a.t-b.t)},
@@ -235,14 +235,28 @@ const FB={
  async confirm(p){const ur=doc(db,'users',p.uid);const u=(await getDoc(ur)).data()||{};const base=Math.max(Date.now(),ms(u.paidUntil));
   await updateDoc(ur,{paidUntil:Timestamp.fromMillis(base+30*864e5),pendAt:null});await updateDoc(doc(db,'payments',p.id),{status:'ok',doneAt:serverTimestamp()})},
  async reject(p){await updateDoc(doc(db,'payments',p.id),{status:'no',doneAt:serverTimestamp()});try{await updateDoc(doc(db,'users',p.uid),{pendAt:null})}catch(e){}},
- async users(){const r=await getDocs(collection(db,'users'));const L=[];r.forEach(d=>{const x=d.data();L.push({id:d.id,email:x.email||'',name:x.name||'',trial:ms(x.trialStart),paid:ms(x.paidUntil),seen:ms(x.seen),wel:ms(x.welAt),blocked:!!x.blocked})});return L},
+ async users(){const r=await getDocs(collection(db,'users'));const L=[];r.forEach(d=>{const x=d.data();L.push({id:d.id,email:x.email||'',name:x.name||'',trial:ms(x.trialStart),paid:ms(x.paidUntil),seen:ms(x.seen),wel:ms(x.welAt),blocked:!!x.blocked,profe:!!x.profe,code:x.code||''})});return L},
  setPaid(uid,t){return updateDoc(doc(db,'users',uid),{paidUntil:t?Timestamp.fromMillis(t):null})},
  setBlocked(uid,b){return updateDoc(doc(db,'users',uid),{blocked:!!b})},
  setWel(uid){return updateDoc(doc(db,'users',uid),{welAt:serverTimestamp()})},
- async payments(){const r=await getDocs(collection(db,'payments'));const L=[];r.forEach(d=>{const x=d.data();L.push({id:d.id,uid:x.uid,email:x.email||'',name:x.name||'',status:x.status,t:ms(x.createdAt),done:ms(x.doneAt)})});return L},
+ async payments(){const r=await getDocs(collection(db,'payments'));const L=[];r.forEach(d=>{const x=d.data();L.push({id:d.id,uid:x.uid,email:x.email||'',name:x.name||'',status:x.status,amt:x.amt||5000,t:ms(x.createdAt),done:ms(x.doneAt)})});return L},
  async notice(){try{const d=await getDoc(doc(db,'config','aviso'));if(!d.exists())return null;const x=d.data();return x.txt?{txt:x.txt,t:ms(x.t)}:null}catch(e){return null}},
  setNotice(txt){return setDoc(doc(db,'config','aviso'),{txt:String(txt||'').slice(0,500),t:serverTimestamp()})},
  async delUser(uid){const r=await getDocs(collection(db,'users',uid,'items'));for(const d of r.docs)await deleteDoc(d.ref);await deleteDoc(doc(db,'users',uid))},
+ async setProfe(u,on){if(on){let c=u.code;if(!c){const b=((u.name||u.email).split(/[ @.]/)[0]||'PROFE').normalize('NFD').replace(/[^A-Za-z]/g,'').toUpperCase().slice(0,8)||'PROFE';c=b+Math.floor(100+Math.random()*900)}
+  await setDoc(doc(db,'profes',c),{uid:u.id,name:(u.name||u.email.split('@')[0])});await updateDoc(doc(db,'users',u.id),{profe:true,code:c});return c}
+  await updateDoc(doc(db,'users',u.id),{profe:false});if(u.code){try{await deleteDoc(doc(db,'profes',u.code))}catch(e){}}},
+ async joinProfe(code){code=String(code||'').trim().toUpperCase();if(!/^[A-Z]{1,8}\d{3}$/.test(code))throw new Error('nocode');const g=await getDoc(doc(db,'profes',code));if(!g.exists())throw new Error('nocode');const x=g.data();if(x.uid===FB.user.uid)throw new Error('self');
+  await updateDoc(doc(db,'users',FB.user.uid),{prof:x.uid,profName:x.name||''});return x.name||''},
+ leaveProfe(){return updateDoc(doc(db,'users',FB.user.uid),{prof:null,profName:null})},
+ async alumnos(){const r=await getDocs(query(collection(db,'users'),where('prof','==',FB.user.uid)));const L=[];r.forEach(d=>{const x=d.data();L.push({id:d.id,name:x.name||'',email:x.email||'',seen:ms(x.seen)})});return L.sort((a,b)=>a.name.localeCompare(b.name))},
+ async send(r,uids,lock){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),u=FB.user,nm=(u.displayName||u.email||'').split(' ')[0];
+  const json=JSON.stringify(r);for(const s of uids)await setDoc(doc(db,'users',s,'inbox',id),{from:u.uid,fromName:nm,json,lock:!!lock,t:serverTimestamp()});
+  await setDoc(doc(db,'users',u.uid,'sent',id),{rid:r.id,title:r.title||'',to:uids,lock:!!lock,t:serverTimestamp()});return id},
+ async sent(){const r=await getDocs(collection(db,'users',FB.user.uid,'sent'));const L=[];r.forEach(d=>{const x=d.data();L.push({id:d.id,rid:x.rid,title:x.title,to:x.to||[],lock:!!x.lock,t:ms(x.t)})});return L.sort((a,b)=>b.t-a.t)},
+ async sentStatus(id,uids){const out={};await Promise.all(uids.map(async s=>{try{const g=await getDoc(doc(db,'users',s,'inbox',id));const x=g.exists()?g.data():{};out[s]={got:ms(x.got),done:ms(x.done)}}catch(e){out[s]={}}}));return out},
+ async inbox(){const r=await getDocs(collection(db,'users',FB.user.uid,'inbox'));const L=[];r.forEach(d=>{const x=d.data();L.push({id:d.id,from:x.from,fromName:x.fromName||'',json:x.json,lock:!!x.lock,got:ms(x.got),t:ms(x.t)})});return L},
+ markInbox(id,k){return updateDoc(doc(db,'users',FB.user.uid,'inbox',id),{[k]:serverTimestamp()})},
  async read(images,text){const r=await leer({images,text:text||''});return r.data&&r.data.routine}
 };
 window.FB=FB;
@@ -449,7 +463,7 @@ function finishBlock(){const a=S.active,r=curR(),b=r.blocks[a.bi];
 function resultText(x){if(!x)return'—';if(x.type==='amrap')return x.rounds+(x.rounds===1?' ronda':' rondas')+(x.extra?' + '+x.extra+' reps':'');if(x.type==='fortime'||x.type==='rounds')return fmtUp(x.ms)+(x.n&&x.rounds<x.n?' ('+x.rounds+'/'+x.n+' rondas)':'');if(x.ms)return fmtUp(x.ms);return'Hecho'}
 function saveSession(){const a=S.active,r=curR();
   const s={id:uid6(),rid:r.id,title:r.title,ts:Date.now(),ms:Date.now()-a.t0,blocks:a.results.filter(Boolean),effort:+($('#effort')?.value||0)||null,note:($('#snote')?.value||'').slice(0,500)};
-  S.sessions.push(s);put('session',s);S.lastSession=s.id;S.active=null;S.view='progress';render();scrollTo(0,0)}
+  S.sessions.push(s);put('session',s);if(r.from&&typeof rondaDone==='function')rondaDone(r);S.lastSession=s.id;S.active=null;S.view='progress';render();scrollTo(0,0)}
 
 /* ---------- parse with Claude ---------- */
 const PROMPT=`Eres un entrenador de CrossFit/funcional. Convierte la rutina de la foto o del texto en JSON. Responde SOLO un objeto JSON con esta forma exacta:
@@ -742,7 +756,7 @@ function gateDraw(){const g=gateEl();if(!GATE){g.hidden=true;g.innerHTML='';docu
  g.hidden=false;document.body.style.overflow='hidden';let h='';const W=(t,l,c)=>`<a class="btn ${c||''} gbig" href="${WAL(t)}" target="_blank" rel="noopener">${l}</a>`;
  if(GATE==='load')h=BRAND+'<p class="sub">Cargando…</p>';
  else if(GATE==='login')h=BRAND+`<h1>Tu WOD del día, en el celu.</h1><p class="sub">Planes de WOD y funcional armados con lo que tenés, el reloj que te avisa y tu progreso semana a semana.</p>${inApp()?'<div class="status" style="margin-top:16px">Para entrar, abrí Ronda en Chrome o Safari: tocá ⋮ o ··· arriba y elegí «Abrir en el navegador».</div>':'<button class="btn pri gbig" data-a="login">Continuar con Google</button>'}<p class="note" style="margin-top:12px">7 días gratis. Sin tarjeta.</p>`;
- else if(GATE==='pay'||GATE==='paysheet')h=BRAND+`<h1>${GATE==='pay'?'Terminó tu prueba gratis':'Activar mes'}</h1><p class="sub">${PRICE} por mes. Transferí desde cualquier banco o billetera al alias:</p><div class="alias"><b>${ALIAS}</b><button class="btn sm" data-a="copyalias">Copiar</button></div>
+ else if(GATE==='pay'||GATE==='paysheet')h=BRAND+`<h1>${GATE==='pay'?'Terminó tu prueba gratis':'Activar mes'}</h1><p class="sub">${ACCT&&ACCT.profe?'$15.000 por mes (plan Profe)':PRICE+' por mes'}. Transferí desde cualquier banco o billetera al alias:</p><div class="alias"><b>${ALIAS}</b><button class="btn sm" data-a="copyalias">Copiar</button></div>
   <label class="btn gbig"><input type="file" accept="image/*,application/pdf" id="comp" hidden><span id="compt">Adjuntar comprobante (opcional)</span></label>
   <button class="btn pri gbig" data-a="paysent">Ya transferí</button><p class="note" style="margin-top:10px">Se activa al instante. Si en 48 h no se confirma el pago, se vuelve a bloquear.</p>
   ${W('Hola, quiero activar Ronda / tengo una consulta sobre el pago','¿Dudas? Escribinos por WhatsApp')}
@@ -764,7 +778,7 @@ function acctHTML(){if(!HASFB||!window.FB||!FB.user)return'';const ac=access();
  <div class="row">${isAdm()?'':'<button class="btn pri sp" data-a="paysheet">Activar mes</button>'}<button class="btn sp" data-a="logout">Cerrar sesión</button></div>
  ${isAdm()?'<button class="btn pri" data-a="adm" style="width:100%">Panel de administración</button>':''}
  ${standalone()?'':'<button class="btn" data-a="inst" style="width:100%">Instalar en el celular</button>'}
- <a class="btn" href="${WAL()}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Ayuda por WhatsApp</a></div>`}
+ <a class="btn" href="${WAL()}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Ayuda por WhatsApp</a></div>${profHTML()}`}
 function pillHTML(){if(!HASFB||!window.FB||!FB.user)return'';const ac=access();return ac.trial?`<button class="chip" data-a="paysheet" style="border:0;margin-top:8px;cursor:pointer">${esc(ac.txt)}</button>`:''}
 function spHTML(){if(!HASFB||!window.FB||!FB.user||isAdm())return'';return `<a class="spc" href="${SPON.u}" target="_blank" rel="noopener" aria-label="Auspicia ${SPON.n}"><span class="spl" aria-hidden="true"><b>mostra<i>.</i></b><small>CREATE</small></span><span class="spt"><small>AUSPICIA</small><b>${SPON.n}</b><span>${SPON.t}</span></span><span class="spa" aria-hidden="true">›</span></a>`}
 function admHTML(){const A=ADM||{};
@@ -781,9 +795,10 @@ function admHTML(){const A=ADM||{};
  ${A.pay.length?A.pay.map((p,i)=>`<div class="card" style="text-align:left;margin-top:8px"><b>${esc(p.name||p.email)}</b><p class="note" style="margin:2px 0 8px">${esc(p.email)} · ${new Date(p.t).toLocaleString('es-AR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</p><div class="row">${p.file?`<button class="btn sm" data-a="admfile" data-i="${i}">Ver comprobante</button>`:'<span class="note">Sin comprobante</span>'}<button class="btn sm pri" data-a="admok" data-i="${i}">Confirmar 30 días</button><button class="btn sm" data-a="admno" data-i="${i}">Rechazar</button></div></div>`).join(''):'<p class="note" style="text-align:left">No hay pagos pendientes.</p>'}
  <h2 style="text-align:left;margin-top:18px">Usuarios</h2><input type="text" id="admq" placeholder="Buscar por nombre o mail" value="${esc(A.q||'')}" style="margin-top:6px" autocomplete="off">
  <div id="admu">${admUsers(U,st)}</div>`}
-function admUsers(U,st){return U.map(u=>`<div class="card" style="text-align:left;margin-top:8px"><b>${esc(u.name||u.email)}</b><p class="note" style="margin:2px 0 8px">${esc(u.email)} · ${esc(st(u))}${u.seen?' · entró el '+fd(u.seen):''}</p><div class="row">
+function admUsers(U,st){return U.map(u=>`<div class="card" style="text-align:left;margin-top:8px"><b>${esc(u.name||u.email)}</b><p class="note" style="margin:2px 0 8px">${esc(u.email)} · ${esc(st(u))}${u.profe?' · <b>Profe</b> ('+esc(u.code)+')':''}${u.seen?' · entró el '+fd(u.seen):''}</p><div class="row">
  ${u.paid>=FREE-DAYMS?`<button class="btn sm" data-a="admfree0" data-v="${esc(u.id)}">Quitar acceso libre</button>`:`<button class="btn sm pri" data-a="admfree" data-v="${esc(u.id)}">Dar acceso libre</button>`}
  ${u.paid>=FREE-DAYMS?'':`<button class="btn sm" data-a="admdays" data-v="${esc(u.id)}" data-n="7">+7 días</button><button class="btn sm" data-a="admdays" data-v="${esc(u.id)}" data-n="30">+30 días</button>`}
+ <button class="btn sm" data-a="admprof" data-v="${esc(u.id)}">${u.profe?'Quitar Profe':'Hacer Profe'}</button>
  <button class="btn sm" data-a="admblk" data-v="${esc(u.id)}">${u.blocked?'Desbloquear':'Bloquear'}</button>
  <button class="btn sm" data-a="admdel" data-v="${esc(u.id)}" style="${ADM&&ADM.cd===u.id?'background:#c0392b;color:#fff':''}">${ADM&&ADM.cd===u.id?'¿Seguro? Tocá de nuevo':'Eliminar'}</button>
  ${u.wel?'<span class="note">✓ Bienvenida enviada</span>':`<a class="btn sm" data-wel="${esc(u.id)}" href="mailto:${esc(u.email)}?subject=${encodeURIComponent('¡Bienvenido a Ronda!')}&body=${encodeURIComponent('Hola '+(u.name||'').split(' ')[0]+', gracias por sumarte a Ronda. Cualquier duda, respondé este mail.')}">Enviar bienvenida</a>`}</div></div>`).join('')}
@@ -818,7 +833,7 @@ async function rondaAct(a,t){const i=t.dataset.i,v=t.dataset.v,A=ADM||{};
  case 'login':await FB.login();break;
  case 'logout':await FB.logout();try{localStorage.removeItem(LS);localStorage.removeItem('ronda.uid')}catch(e){}location.reload();break;
  case 'copyalias':try{await navigator.clipboard.writeText(ALIAS);toastR('Alias copiado')}catch(e){toastR('Alias: '+ALIAS)}break;
- case 'paysent':{t.disabled=true;t.textContent='Enviando…';const f=document.getElementById('comp');ACCT=await FB.pay(f&&f.files[0]);toastR('¡Gracias! Ya podés seguir entrenando.');gateCheck();render();break}
+ case 'paysent':{t.disabled=true;t.textContent='Enviando…';const f=document.getElementById('comp');ACCT=await FB.pay(f&&f.files[0],ACCT&&ACCT.profe?15000:AMT);toastR('¡Gracias! Ya podés seguir entrenando.');gateCheck();render();break}
  case 'paysheet':gateSet('paysheet');break;
  case 'gateclose':gateCheck();render();break;
  case 'instgo':{const p=window.__bip;window.__bip=null;if(p){p.prompt();try{await p.userChoice}catch(e){}}try{localStorage.setItem('ronda.inst','1')}catch(e){}gateCheck();break}
@@ -835,6 +850,18 @@ async function rondaAct(a,t){const i=t.dataset.i,v=t.dataset.v,A=ADM||{};
  case 'admnot':{const x=(document.getElementById('admnot')||{}).value||'';if(!x.trim()){toastR('Escribí el aviso primero');break}t.disabled=true;await FB.setNotice(x.trim());A.ntxt=null;toastR('Aviso publicado');admLoad();break}
  case 'admnot0':t.disabled=true;await FB.setNotice('');A.ntxt='';toastR('Aviso quitado');admLoad();break;
  case 'avisook':{const b=document.getElementById('raviso');if(b)b.remove();try{localStorage.setItem('ronda.aviso',t.dataset.v)}catch(e){}break}
+ case 'admprof':{t.disabled=true;const u=A.users.find(x=>x.id===v);const c=await FB.setProfe(u,!u.profe);toastR(u.profe?'Ya no es Profe':'Ahora es Profe. Código: '+c);admLoad();break}
+ case 'pjoin':{const i=document.getElementById('pcode');t.disabled=true;try{const n=await FB.joinProfe(i&&i.value);ACCT=await FB.account();toastR('Listo, ahora recibís las rutinas de '+n);render()}catch(e){toastR(e.message==='self'?'Ese es tu propio código':'Ese código no existe. Revisalo con tu profe.');t.disabled=false}break}
+ case 'pleave':if(PROF.cl!==1){PROF.cl=1;render();break}PROF.cl=0;await FB.leaveProfe();ACCT=await FB.account();toastR('Dejaste de recibir rutinas de tu profe');render();break;
+ case 'pcopy':{const l=APPURL+'/?profe='+ACCT.code;try{await navigator.clipboard.writeText(l);toastR('Link copiado')}catch(e){toastR(l)}break}
+ case 'psnd':S.snd={rid:S.sel,sel:{},lock:false,all:true};profLoad();render();break;
+ case 'psndx':S.snd=null;render();break;
+ case 'psall':S.snd.all=v==='1';render();break;
+ case 'pslock':S.snd.lock=v==='1';render();break;
+ case 'psone':S.snd.sel[v]=!S.snd.sel[v];render();break;
+ case 'psgo':{const r=S.routines.find(x=>x.id===S.snd.rid),al=PROF.al||[],to=S.snd.all?al.map(x=>x.id):al.filter(x=>S.snd.sel[x.id]).map(x=>x.id);if(!to.length){toastR('Elegí al menos un alumno');break}
+  t.disabled=true;t.textContent='Enviando…';const o=structuredClone(r);delete o.plan;delete o.fun;delete o.gen;delete o.from;await FB.send(o,to,S.snd.lock);S.snd=null;PROF.sent=null;toastR('Enviada a '+to.length+(to.length===1?' alumno':' alumnos'));profLoad();render();break}
+ case 'pstat':{const x=(PROF.sent||[]).find(y=>y.id===v);if(x){PROF.st[v]=await FB.sentStatus(v,x.to);render()}break}
  case 'admblk':{t.disabled=true;const u=A.users.find(x=>x.id===v);await FB.setBlocked(v,!(u&&u.blocked));admLoad();break}
  case 'share':t.disabled=true;await shareImg();t.disabled=false;break;
  }}catch(e){console.warn(e);t.disabled=false;toastR('No se pudo completar. Probá de nuevo.')}}
@@ -846,19 +873,57 @@ function rondaInit(){if(!HASFB)return;gateSet('load');
   let prev=null;try{prev=localStorage.getItem('ronda.uid')}catch(e){}
   if(prev&&prev!==u.uid){S.routines=[];S.sessions=[];S.weights=[];S.profile=S.plan=S.fplan=null;lsSave()}try{localStorage.setItem('ronda.uid',u.uid)}catch(e){}
   try{ACCT=await FB.account()}catch(e){ACCT={trial:Date.now(),paid:0}}
-  await cloudInit();gateCheck();render();avisoShow()};
+  await cloudInit();gateCheck();render();avisoShow();profInit()};
  addEventListener('fbuser',e=>go(e.detail));if(window.__fbu)go(window.__fbu.u)}
 
 
 function admMoney(){const A=ADM||{},L=(A.all||[]).filter(p=>p.status==='ok'||p.status==='no').sort((a,b)=>(b.done||b.t)-(a.done||a.t));
- const d=new Date(),m0=new Date(d.getFullYear(),d.getMonth(),1).getTime(),ok=L.filter(p=>p.status==='ok'&&(p.done||p.t)>=m0).length;
+ const d=new Date(),m0=new Date(d.getFullYear(),d.getMonth(),1).getTime(),OKL=L.filter(p=>p.status==='ok'&&(p.done||p.t)>=m0),ok=OKL.length,tot=OKL.reduce((a,p)=>a+(p.amt||AMT),0);
  const money=n=>'$'+(n*AMT).toLocaleString('es-AR');
- return `<h2 style="text-align:left;margin-top:18px">Cobros</h2><div class="card" style="text-align:left;margin-top:6px"><b style="font-size:26px">${money(ok)}</b><p class="note" style="margin:2px 0 0">Este mes · ${ok} pago${ok===1?'':'s'} confirmado${ok===1?'':'s'}</p></div>
+ return `<h2 style="text-align:left;margin-top:18px">Cobros</h2><div class="card" style="text-align:left;margin-top:6px"><b style="font-size:26px">$${tot.toLocaleString('es-AR')}</b><p class="note" style="margin:2px 0 0">Este mes · ${ok} pago${ok===1?'':'s'} confirmado${ok===1?'':'s'}</p></div>
  ${L.length?`<details style="text-align:left;margin-top:8px"><summary class="note" style="cursor:pointer">Historial de pagos (${L.length})</summary>${L.slice(0,50).map(p=>`<p class="note" style="margin:6px 0">${fd(p.done||p.t)} · ${esc(p.name||p.email)} · ${p.status==='ok'?'✓ Confirmado':'✗ Rechazado'}</p>`).join('')}</details>`:''}`}
 document.addEventListener('input',e=>{if(e.target.id==='admnot'&&ADM)ADM.ntxt=e.target.value});
 async function avisoShow(){if(!window.FB||!FB.user||isAdm())return;const n=await FB.notice();if(!n||!n.t)return;let s=null;try{s=localStorage.getItem('ronda.aviso')}catch(e){}if(s===String(n.t)||document.getElementById('raviso'))return;
  const d=document.createElement('div');d.id='raviso';d.style.cssText='position:fixed;inset:0;z-index:70;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px';
  d.innerHTML=`<div class="card stack" style="max-width:420px;width:100%"><h2>Aviso</h2><p style="margin:0;white-space:pre-wrap">${esc(n.txt)}</p><button class="btn pri" data-a="avisook" data-v="${n.t}">Entendido</button></div>`;document.body.appendChild(d)}
+
+/* ---------- Modo Profe ---------- */
+const PROF={al:null,sent:null,st:{},busy:0,cl:0};
+try{const q=new URLSearchParams(location.search).get('profe');if(q){localStorage.setItem('ronda.join',q.toUpperCase());history.replaceState(null,'',location.pathname)}}catch(e){}
+async function profLoad(){if(!ACCT||!ACCT.profe||PROF.busy)return;PROF.busy=1;try{const [al,se]=await Promise.all([FB.alumnos(),FB.sent()]);PROF.al=al;PROF.sent=se}catch(e){console.warn(e)}PROF.busy=0;render()}
+async function profInit(){if(!window.FB||!FB.user||!ACCT)return;
+ let j=null;try{j=localStorage.getItem('ronda.join')}catch(e){}
+ if(j){try{localStorage.removeItem('ronda.join')}catch(e){}if(!ACCT.profe&&ACCT.code!==j){try{const n=await FB.joinProfe(j);ACCT=await FB.account();toastR('Listo, ahora recibís las rutinas de '+n)}catch(e){toastR('El código de profe no es válido')}}}
+ if(ACCT.profe)profLoad();
+ try{const L=await FB.inbox();let n=0;for(const x of L){if(x.got)continue;let o;try{o=JSON.parse(x.json)}catch(e){continue}
+  const r=norm(o);r.id='p-'+x.id;r.from={n:x.fromName,lock:x.lock,ib:x.id};r.created=Date.now();if(!S.routines.some(y=>y.id===r.id)){S.routines.unshift(r);put('routine',r);n++}
+  try{await FB.markInbox(x.id,'got')}catch(e){}}
+  if(n){toastR(n===1?'Tu profe te mandó una rutina nueva':'Tu profe te mandó '+n+' rutinas nuevas');render()}}catch(e){console.warn(e)}}
+function rondaDone(r){if(window.FB&&FB.user&&r.from&&r.from.ib)FB.markInbox(r.from.ib,'done').catch(()=>{})}
+function profHTML(){if(!HASFB||!window.FB||!FB.user||!ACCT)return'';
+ if(ACCT.profe){const l=APPURL+'/?profe='+ACCT.code,al=PROF.al;
+  const wa='https://wa.me/?text='+encodeURIComponent('Sumate a mis rutinas en Ronda: '+l);
+  return `<div class="card stack"><h2>Mis alumnos</h2><p class="sub" style="margin:0">Pasales tu link. Lo abren una vez, entran con su Gmail y ya reciben las rutinas que les mandes.</p>
+  <div class="alias" style="margin:0"><b style="font-size:26px">${esc(ACCT.code)}</b><button class="btn sm" data-a="pcopy">Copiar link</button></div>
+  <a class="btn pri" href="${wa}" target="_blank" rel="noopener" style="width:100%">Mandar link por WhatsApp</a>
+  ${al==null?'<p class="note">Cargando alumnos…</p>':al.length?al.map(a=>`<p class="note" style="margin:0">• ${esc(a.name||a.email)}${a.seen?' · entró el '+fd(a.seen):''}</p>`).join(''):'<p class="note">Todavía no se sumó nadie.</p>'}
+  <p class="note" style="margin:0">Para mandar una rutina, abrila y tocá «Enviar a mis alumnos».</p></div>`}
+ if(isAdm())return'';
+ if(ACCT.prof)return `<div class="card stack"><h2>Tu profe</h2><p class="sub" style="margin:0">Recibís las rutinas de <b>${esc(ACCT.profName||'tu profe')}</b>. Te aparecen en Rutinas.</p><button class="btn" data-a="pleave">${PROF.cl?'¿Seguro? Tocá de nuevo':'Dejar de recibir'}</button></div>`;
+ return `<div class="card stack"><h2>¿Tenés profe?</h2><p class="sub" style="margin:0">Si tu profe usa Ronda, poné su código y te llegan sus rutinas.</p><input type="text" id="pcode" placeholder="Ej.: JUAN123" autocomplete="off" style="text-transform:uppercase"><button class="btn" data-a="pjoin">Unirme</button></div>`}
+function sendHTML(r){if(!HASFB||!ACCT||!ACCT.profe||r.from)return'';const sd=S.snd&&S.snd.rid===r.id?S.snd:null,al=PROF.al;
+ const prev=(PROF.sent||[]).filter(x=>x.rid===r.id);
+ const nm=id=>{const a=(al||[]).find(x=>x.id===id);return a?(a.name||a.email):'Alumno'};
+ const hist=prev.map(x=>{const st=PROF.st[x.id];return `<div class="note" style="margin:0">Enviada el ${fd(x.t)} a ${x.to.length} ${x.to.length===1?'alumno':'alumnos'}${x.lock?' · fija':' · editable'} ${st?'':`<button class="btn sm" data-a="pstat" data-v="${x.id}">Ver quién la hizo</button>`}
+  ${st?x.to.map(u=>`<br>${st[u]&&st[u].done?'✓':st[u]&&st[u].got?'·':'○'} ${esc(nm(u))}${st[u]&&st[u].done?' — la hizo el '+fd(st[u].done):st[u]&&st[u].got?' — la recibió':' — todavía no abrió la app'}`).join(''):''}</div>`}).join('');
+ if(!sd)return `<button class="btn" data-a="psnd" style="width:100%">Enviar a mis alumnos</button>${hist}`;
+ const C=(on,a,l,v)=>`<button class="btn sm" data-a="${a}" ${v?`data-v="${v}"`:''} aria-pressed="${on}" ${on?'style="background:var(--ink);color:var(--bg);border-color:var(--ink)"':''}>${l}</button>`;
+ return `<div class="card stack"><h3>Enviar a mis alumnos</h3>
+ ${al==null?'<p class="note">Cargando alumnos…</p>':!al.length?'<p class="note">Todavía no tenés alumnos. Pasales tu link desde Ajustes.</p>':`
+ <div class="row" style="gap:8px">${C(sd.all,'psall','A todos','1')}${C(!sd.all,'psall','Elegir','0')}</div>
+ ${sd.all?'':`<div class="row" style="gap:8px">${al.map(a=>C(!!sd.sel[a.id],'psone',esc((a.name||a.email).split(' ')[0]),a.id)).join('')}</div>`}
+ <div class="row" style="gap:8px">${C(!sd.lock,'pslock','Pueden editarla','0')}${C(sd.lock,'pslock','Fija, sin cambios','1')}</div>
+ <button class="btn pri" data-a="psgo">Enviar</button>`}<button class="btn ghost sm" data-a="psndx">Cancelar</button></div>`}
 /* ---------- calendario y peso ---------- */
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const dkey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
@@ -910,7 +975,7 @@ function vList(){if(S.mode==='fun')return vFun();
    <div><label class="l" for="addTxt">Texto de la rutina</label><textarea id="addTxt" placeholder="AMRAP 7'&#10;• 5 burpees&#10;• 10 sentadillas con salto">${esc(S.addTxt)}</textarea></div>
    ${S.parsing?.busy?'<div class="status">Leyendo la rutina… tarda unos segundos.</div>':S.parsing?.err?`<div class="status">${esc(S.parsing.err)}</div>`:''}
    <div class="row"><button class="btn pri sp" id="doParse">Convertir en rutina</button><button class="btn" id="manual">Crear a mano</button></div></section>`;
-  const list=S.routines.filter(r=>!r.plan&&!r.cat).map(r=>`<article class="card"><div class="row"><div class="sp"><h3>${esc(r.title)}</h3><p class="sub">${r.blocks.length} bloques · ${r.blocks.reduce((n,b)=>n+b.exercises.length,0)} ejercicios${r.id===EXAMPLE.id?' · ejemplo':''}</p></div></div>
+  const list=S.routines.filter(r=>!r.plan&&!r.cat).map(r=>`<article class="card"><div class="row"><div class="sp"><h3>${esc(r.title)}</h3><p class="sub">${r.blocks.length} bloques · ${r.blocks.reduce((n,b)=>n+b.exercises.length,0)} ejercicios${r.id===EXAMPLE.id?' · ejemplo':''}${r.from?' · de tu profe '+esc(r.from.n||''):''}</p></div></div>
     <div class="row" style="margin-top:8px">${r.blocks.map(b=>`<span class="chip g">${esc(b.name)}: ${esc(blockLine(b))}</span>`).join('')}</div>
     <div class="row" style="margin-top:12px"><button class="btn pri" data-start="${r.id}">Empezar</button><button class="btn" data-open="${r.id}">Ver</button></div></article>`).join('');
   return `<header><h1>Mis rutinas</h1><p class="sub">${esc(today())}</p>${pillHTML()}</header>${segHTML()}
@@ -925,8 +990,9 @@ function vDetail(){const r=S.routines.find(x=>x.id===S.sel);if(!r){S.view='list'
   const del=S.confirmDel===r.id;
   return `<div class="row"><button class="btn ghost sm" data-go="list">← Rutinas</button></div>
   <div class="stack" style="margin-top:10px">${boardHTML(r)}
-  <div class="row"><button class="btn pri" data-start="${r.id}" style="flex:1">Empezar rutina</button><button class="btn" data-edit="${r.id}">Editar</button><button class="btn" data-del="${r.id}">${del?'¿Seguro? Borrar':'Borrar'}</button></div>
-  ${canRegen(r)&&S.profile?`<button class="btn" data-a="regen" style="width:100%">No me gusta: armame otra</button><p class="note" style="margin:-4px 0 0;text-align:center">Mismo tipo de día, con otros ejercicios.</p>`:''}</div>`}
+  <div class="row"><button class="btn pri" data-start="${r.id}" style="flex:1">Empezar rutina</button>${r.from&&r.from.lock?'':`<button class="btn" data-edit="${r.id}">Editar</button>`}<button class="btn" data-del="${r.id}">${del?'¿Seguro? Borrar':'Borrar'}</button></div>
+  ${r.from?`<p class="note" style="margin:0;text-align:center">Rutina de tu profe ${esc(r.from.n||'')}${r.from.lock?' · no se puede editar':''}</p>`:''}${typeof sendHTML==='function'?sendHTML(r):''}
+  ${!r.from&&canRegen(r)&&S.profile?`<button class="btn" data-a="regen" style="width:100%">No me gusta: armame otra</button><p class="note" style="margin:-4px 0 0;text-align:center">Mismo tipo de día, con otros ejercicios.</p>`:''}</div>`}
 function canRegen(r){return !!(r.plan||r.fun||r.gen||(/^(Mi rutina|Circuito) \d/.test(r.title)))}
 function regen(r){const av=new Set(r.blocks.flatMap(b=>b.exercises.map(e=>e.name)));
  if(r.fun||r.cat==='fun')r.blocks=genCircuit(r.fun?r.fun.w:1,av);
