@@ -291,10 +291,10 @@ function variants(name){const x=findCat(name);if(!x)return[];const P=S.profile,w
  return CAT.filter(y=>y[1]===x[1]&&y[0]!==x[0]&&has(y)&&lv(y)).map(y=>{let sc=0;if(!y[2].some(q=>x[2].includes(q)))sc+=3;if(w&&y[2].length)sc+=2;if(!w&&!y[2].length)sc+=2;if(y[3]===x[3])sc+=1;if(y[2].some(q=>q==='db'||q==='kb'))sc+=1;return[sc,y]}).sort((a,b)=>b[0]-a[0]).map(a=>a[1])}
 function varHTML(e,n){const L=variants(n);if(!L.length)return'';S.vari=S.vari||{};const k=nrm(n),i=S.vari[k];
  const btn=`<button class="vbtn" data-a="vari" data-v="${esc(k)}">${i==null?'⇄ Variante':'⇄ Otra variante'}</button>`;
- if(i==null)return btn;const y=L[i%L.length],x=findCat(n);
+ if(i==null)return btn;const y=L[i%L.length],x=findCat(n),cur=S.routines.find(r=>r.id===S.sel);
  let q='';if(e.reps&&x&&y[3]===x[3]&&x[4])q=Math.max(3,Math.round(y[4]*e.reps/x[4]))+(y[3]==='reps'?' reps':UNITS[y[3]]||'');else if((e.scheme||[]).length&&x&&y[3]===x[3])q='mismas repeticiones';else q=y[4]+(y[3]==='reps'?' reps':UNITS[y[3]]||'');
  const el=y[2].length?y[2].filter(c=>!S.profile||!S.profile.eq||S.profile.eq[c]).map(c=>EQN[c]).join(' o '):'Sin elementos';
- return `<div class="vari"><div>↳ <b>${esc(y[0])}</b> · ${esc(q.trim())}</div><div class="note" style="margin:2px 0 0">${esc(el)} · ${esc(y[5])}</div>${btn}<button class="vbtn" data-a="varix" data-v="${esc(k)}">Cerrar</button></div>`}
+ return `<div class="vari"><div>↳ <b>${esc(y[0])}</b> · ${esc(q.trim())}</div><div class="note" style="margin:2px 0 0">${esc(el)} · ${esc(y[5])}</div>${btn}${cur&&!cur.from?`<button class="vbtn" data-a="varuse" data-v="${esc(k)}" style="background:var(--red,#c0392b);color:#fff;border-color:transparent">✓ Usar esta</button>`:''}<button class="vbtn" data-a="varix" data-v="${esc(k)}">Cerrar</button></div>`}
 
 /* ---------- routine helpers ---------- */
 function norm(r){
@@ -756,6 +756,12 @@ function A(a,t){const v=t.dataset.v;
  case 'one':{const r=genOne();S.sel=r.id;S.view='detail';render();scrollTo(0,0);break}
  case 'mode':S.mode=v==='fun'?'fun':'wod';try{localStorage.setItem('rutinas.mode',S.mode)}catch(e){}render();break;
  case 'vari':{S.vari=S.vari||{};const k=t.dataset.v;S.vari[k]=S.vari[k]==null?0:S.vari[k]+1;render();break}
+ case 'varuse':{const k=t.dataset.v,r=S.routines.find(x=>x.id===S.sel);if(!r||r.from)break;const L=variants(k),i=(S.vari||{})[k];if(!L.length||i==null)break;
+  const y=L[i%L.length];let n=0;r.blocks.forEach(b=>b.exercises.forEach(e=>{if(nrm(e.name)!==k)return;const x=findCat(e.name);
+   if(e.reps)e.reps=x&&y[3]===x[3]&&x[4]?Math.max(3,Math.round(y[4]*e.reps/x[4])):y[4];
+   if(e.scheme&&!(x&&y[3]===x[3]))e.scheme=null,e.reps=y[4];
+   e.note=(e.note?e.note+' · ':'')+'En lugar de '+e.name;e.name=y[0];e.unit=y[3];e.how=y[5];e.orig='';n++}));
+  delete S.vari[k];put('routine',r);if(typeof toastR==='function')toastR('Listo: cambiaste a '+y[0]);render();break}
  case 'varix':{if(S.vari)delete S.vari[t.dataset.v];render();break}
  case 'regen':{const r=S.routines.find(x=>x.id===S.sel);if(r){regen(r);render();scrollTo(0,0)}break}
  case 'rewk':if(S.conf!=='rewk'){S.conf='rewk';render();break}S.conf=null;genWeek(S.plan?S.plan.week:1);render();break;
