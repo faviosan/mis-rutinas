@@ -175,6 +175,7 @@ label.l{font-size:13px;color:var(--mute);font-weight:600;display:block;margin-bo
 .empty{text-align:center;padding:26px 16px;color:var(--mute)}
 @media(max-width:420px){.drop{grid-template-columns:1fr}.ed-ex{grid-template-columns:minmax(0,1fr) 6em auto}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.vbtn{background:none;border:1px solid var(--line,#ddd);border-radius:20px;padding:4px 12px;margin:6px 6px 0 0;font:inherit;font-size:13px;font-weight:600;color:var(--red,#c0392b);cursor:pointer}.vari{margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.04);font-size:14px}
 </style>
 
 </head><body>
@@ -372,7 +373,19 @@ function tyx(b){const m=b.minutes,n=nRounds(b);const t={amrap:['AMRAP',`Todas la
  tabata:['Tabata',`20 s a fondo y 10 s de pausa, ${b.rounds||8} veces.`],
  circuit:['Circuito funcional',`${b.exercises.length} estaciones: ${b.work||40} s de trabajo y ${b.rest||20} s de pausa en cada una. Al terminar la última, volvés a la primera: ${b.rounds||3} vueltas.`],
  sets:['Series',`${n} series. En cada serie hacés ${b.exercises.length>1?'los '+b.exercises.length+' ejercicios seguidos, con las repeticiones indicadas,':'las repeticiones indicadas'} y al marcar el último arranca solo el descanso de ${fmtRest(b.rest||60)}, con bip al terminar. Las repeticiones no cambian: si te sobran, subí el peso.`]}[b.type];return t?`<p class="tyx"><b>${t[0]}:</b> ${esc(t[1])}</p>`:''}
-function exInfo(e){const f=fx(e);return `<div style="font-weight:600">${esc(f.n)}</div>${f.o?`<div class="orig">En la hoja: ${esc(f.o)}</div>`:''}<details class="how"><summary>¿Cómo se hace?</summary>${f.h?`<p>${esc(f.h)}</p>`:''}<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(f.n+' ejercicio técnica')}" target="_blank" rel="noopener">Ver videos ›</a></details>`}
+function exInfo(e){const f=fx(e);return `<div style="font-weight:600">${esc(f.n)}</div>${f.o?`<div class="orig">En la hoja: ${esc(f.o)}</div>`:''}<details class="how"><summary>¿Cómo se hace?</summary>${f.h?`<p>${esc(f.h)}</p>`:''}<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(f.n+' ejercicio técnica')}" target="_blank" rel="noopener">Ver videos ›</a></details>${varHTML(e,f.n)}`}
+/* variantes: mismo grupo muscular, otro elemento */
+const nrm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\(.*?\)/g,'').trim();
+function findCat(n){const k=nrm(n);return CAT.find(x=>nrm(x[0])===k)||CAT.find(x=>k&&(nrm(x[0]).startsWith(k)||k.startsWith(nrm(x[0]))))||null}
+function variants(name){const x=findCat(name);if(!x)return[];const P=S.profile,w=x[2].length>0;
+ const has=y=>!P||!P.eq||!y[2].length||y[2].some(q=>P.eq[q]),lv=y=>!P||y[6]==null||P.lvl>=y[6];
+ return CAT.filter(y=>y[1]===x[1]&&y[0]!==x[0]&&has(y)&&lv(y)).map(y=>{let sc=0;if(!y[2].some(q=>x[2].includes(q)))sc+=3;if(w&&y[2].length)sc+=2;if(!w&&!y[2].length)sc+=2;if(y[3]===x[3])sc+=1;if(y[2].some(q=>q==='db'||q==='kb'))sc+=1;return[sc,y]}).sort((a,b)=>b[0]-a[0]).map(a=>a[1])}
+function varHTML(e,n){const L=variants(n);if(!L.length)return'';S.vari=S.vari||{};const k=nrm(n),i=S.vari[k];
+ const btn=`<button class="vbtn" data-a="vari" data-v="${esc(k)}">${i==null?'⇄ Variante':'⇄ Otra variante'}</button>`;
+ if(i==null)return btn;const y=L[i%L.length],x=findCat(n);
+ let q='';if(e.reps&&x&&y[3]===x[3]&&x[4])q=Math.max(3,Math.round(y[4]*e.reps/x[4]))+(y[3]==='reps'?' reps':UNITS[y[3]]||'');else if((e.scheme||[]).length&&x&&y[3]===x[3])q='mismas repeticiones';else q=y[4]+(y[3]==='reps'?' reps':UNITS[y[3]]||'');
+ const el=y[2].length?y[2].filter(c=>!S.profile||!S.profile.eq||S.profile.eq[c]).map(c=>EQN[c]).join(' o '):'Sin elementos';
+ return `<div class="vari"><div>↳ <b>${esc(y[0])}</b> · ${esc(q.trim())}</div><div class="note" style="margin:2px 0 0">${esc(el)} · ${esc(y[5])}</div>${btn}<button class="vbtn" data-a="varix" data-v="${esc(k)}">Cerrar</button></div>`}
 
 /* ---------- routine helpers ---------- */
 function norm(r){
@@ -640,14 +653,16 @@ function pickVar(type,list){const fresh=list.filter(v=>!RECF.has(type+':'+v));co
 function strPick(list,avoid){const P=S.profile;let c=CAT.filter(x=>list.includes(x[0])&&(!x[2].length||x[2].some(q=>P.eq[q])));if(!c.length&&list!==STRLO)c=CAT.filter(x=>STRPU.concat(STRPL).includes(x[0])&&(!x[2].length||x[2].some(q=>P.eq[q])));
  const w=c.filter(x=>x[2].length&&!avoid.has(x[0]));if(w.length)c=w;return c.length?c[Math.floor(Math.random()*c.length)]:null}
 const mkEx=(x,f,extra)=>Object.assign({name:x[0],reps:qtyOf(x,f),unit:x[3],how:x[5]},extra||{});
-function genDay(type,wk,avoid){const P=S.profile,T=P.min,pick=picker(avoid);
+function goalsOf(P){return [P.goal,P.goal2].filter((g,i,a)=>g&&GOALS[g]&&a.indexOf(g)===i)}
+function rotOf(P){const G=goalsOf(P);if(G.length<2)return ROT[G[0]||'forma'];const a=ROT[G[0]],b=ROT[G[1]],o=[];for(let i=0;i<Math.max(a.length,b.length);i++){[a[i],b[i]].forEach(t=>{if(t&&!o.includes(t))o.push(t)})}return o}
+function genDay(type,wk,avoid,day){const P=S.profile,T=P.min,pick=picker(avoid),G=goalsOf(P),F=G.includes('fuerza');
  const prog=wk%4===0?.8:1+.05*((wk-1)%4);const blocks=[];
- const warm=T>=45?7:5,core=T>=30?(T>=45?6:5):0,str=P.goal==='fuerza'||T>=45?(T>=60?15:T>=45?12:10):0;
+ const warm=T>=45?7:5,core=T>=30?(T>=45?6:5):0,str=F||T>=45?(T>=60?15:T>=45?12:10):0;
  let M=Math.max(8,Math.min(25,T-warm-core-str));
  blocks.push({name:'Entrada en calor',type:'amrap',minutes:warm,note:'Suave, para entrar en calor.',exercises:['c','p','e','z'].map(g=>pick(g,true)).filter(Boolean).map(x=>mkEx(x,.5))});
- if(str){const lo=strPick(STRLO,avoid),up=strPick(Math.random()<.5?STRPU:STRPL,avoid);const R=P.goal==='fuerza'?5:4,rp=P.goal==='fuerza'?(P.lvl?5:8):8;
+ if(str){const lo=strPick(STRLO,avoid),up=strPick(Math.random()<.5?STRPU:STRPL,avoid);const R=F?5:4,rp=F?(P.lvl?5:8):8;
   blocks.push({name:'Fuerza',type:'sets',rounds:R,rest:P.rest||60,note:`${R} series de ${rp}. Elegí un peso con el que las últimas 2 repeticiones cuesten.`,exercises:[lo,up].filter(Boolean).map(x=>({name:x[0],reps:x[2].length?rp:Math.max(10,qtyOf(x)),unit:'reps',how:x[5]}))})}
- const pat=PAT[P.goal];
+ const pat=PAT[G[(day||0)%G.length]||'forma'];
  const V=pickVar(type,P.lvl>=1?({amrap:['clasico','escalera'],fortime:['desc','completar']}[type]||['clasico']):['clasico']);LASTFMT=type+':'+V;
  if(type==='amrap'&&V==='escalera'){const ex=pat.slice(0,3).map(g=>pick(g,true)).filter(Boolean),st=P.lvl===2?3:2;
   blocks.push({name:'WOD · AMRAP escalera',type:'amrap',minutes:M,note:`Escalera: en la ronda 1 hacés ${st} de cada ejercicio, en la 2 hacés ${st*2}, en la 3 ${st*3}, y así. Seguís subiendo hasta que se termine el tiempo: tu resultado es hasta dónde llegaste.`,exercises:ex.map(x=>({name:x[0],scheme:Array.from({length:st===3?6:7},(_,i)=>st*(i+1)),unit:x[3],how:x[5]}))})}
@@ -669,22 +684,22 @@ function genDay(type,wk,avoid){const P=S.profile,T=P.min,pick=picker(avoid);
  if(core){const ex=[pick('z'),pick('z')].filter(Boolean);blocks.push({name:'Zona media',type:'rounds',rounds:3,note:'3 vueltas sin apuro.',exercises:ex.map(x=>mkEx(x,.8))})}
  return blocks}
 const TYN={amrap:'AMRAP',emom:'EMOM',fortime:'Por tiempo',tabata:'Tabata',rounds:'Rondas'};
-function genWeek(wk){const P=S.profile,rot=ROT[P.goal];
+function genWeek(wk){const P=S.profile,rot=rotOf(P);
  const old=S.routines.filter(r=>r.plan),hist=histOf(S.plan).concat(old.length?[memSnap(old,S.plan?S.plan.week:0)]:[]).slice(-3);memLoad({hist});
  old.forEach(r=>del(r.id));S.routines=S.routines.filter(r=>!r.plan);
  let avoid=new Set();const ids=[];
- for(let d=0;d<P.days;d++){const type=rot[(d+wk-1)%rot.length];const blocks=genDay(type,wk,avoid);
+ for(let d=0;d<P.days;d++){const type=rot[(d+wk-1)%rot.length];const blocks=genDay(type,wk,avoid,d);
   avoid=new Set(blocks.flatMap(b=>b.exercises.map(e=>e.name)));
   const r=norm({title:`Semana ${wk} · Día ${d+1}`,blocks});r.plan={w:wk,d,type};r.fmt=LASTFMT;RECF.add(LASTFMT);S.routines.push(r);ids.push(r.id);put('routine',r)}
  S.plan={id:'plan',week:wk,ids,hist,created:Date.now()};put('plan',S.plan)}
-function genOne(){const P=S.profile,rot=ROT[P.goal],type=rot[Math.floor(Math.random()*rot.length)];memLoad(S.plan,S.routines.filter(r=>r.plan||r.gen));
- const d=new Date(),r=norm({title:`Mi rutina ${d.getDate()}/${d.getMonth()+1} · ${TYN[type]}`,blocks:genDay(type,1,new Set())});r.gen=type;r.fmt=LASTFMT;S.routines.unshift(r);put('routine',r);return r}
+function genOne(){const P=S.profile,rot=rotOf(P),type=rot[Math.floor(Math.random()*rot.length)];memLoad(S.plan,S.routines.filter(r=>r.plan||r.gen));
+ const d=new Date(),r=norm({title:`Mi rutina ${d.getDate()}/${d.getMonth()+1} · ${TYN[type]}`,blocks:genDay(type,1,new Set(),Math.floor(Math.random()*2))});r.gen=type;r.fmt=LASTFMT;S.routines.unshift(r);put('routine',r);return r}
 function planCard(){const P=S.profile;
  if(!P)return `<section class="card stack"><div><h2>Tu plan de WODs</h2><p class="sub">Respondé unas preguntas y te armo la semana completa con lo que tengas a mano. Cuando la termines, generás la siguiente, un poco más exigente.</p></div><button class="btn pri" data-a="quiz">Armar mi plan</button></section>`;
  const pr=S.routines.filter(r=>r.plan).sort((a,b)=>a.plan.d-b.plan.d),done=r=>S.sessions.some(s=>s.rid===r.id),nd=pr.filter(done).length,next=pr.find(r=>!done(r));
  const wk=S.plan?S.plan.week:1,dl=wk%4===0;
  if(!pr.length)return `<section class="card stack"><div><h2>Tu plan de WODs</h2><p class="sub">Ya tengo tus datos. Te armo la semana de WODs: AMRAP, EMOM, Por tiempo y Tabata.</p></div><button class="btn pri" data-a="nextwk">Armar semana ${S.plan?S.plan.week+1:1}</button><button class="btn" data-a="quiz">Revisar mis datos</button></section>`;
- return `<section class="board"><div class="board-h"><div class="row"><h2 class="sp">Semana ${wk}${dl?' · descarga':''}</h2><span class="chip" style="background:#ffffff22;color:#fff">${nd} de ${pr.length}</span></div><p class="sub">${esc(GOALS[P.goal][0])} · ${LVL[P.lvl][0]} · ${P.days} días · ${P.min} min${dl?' · semana más liviana para recuperar':''}</p></div>
+ return `<section class="board"><div class="board-h"><div class="row"><h2 class="sp">Semana ${wk}${dl?' · descarga':''}</h2><span class="chip" style="background:#ffffff22;color:#fff">${nd} de ${pr.length}</span></div><p class="sub">${esc(goalsOf(P).map(g=>GOALS[g][0]).join(' + '))} · ${LVL[P.lvl][0]} · ${P.days} días · ${P.min} min${dl?' · semana más liviana para recuperar':''}</p></div>
  ${pr.map(r=>{const ok=done(r),bl=r.blocks.filter(b=>b.name!=='Entrada en calor'&&b.name!=='Zona media');return `<div class="blk"><div class="row"><div class="sp"><h3>${ok?'✓ ':''}Día ${r.plan.d+1}${r===next?' <span class="chip">Te toca</span>':''}</h3><p class="sub" style="margin:2px 0 0">${esc(bl.map(b=>b.name==='Fuerza'?'Fuerza':blockLine(b)).join(' + '))}</p><p class="sub" style="margin:2px 0 0"><b>Total ≈ ${rMin(r)} min</b></p></div><button class="btn sm ${r===next?'pri':''}" data-start="${r.id}">Empezar</button><button class="btn sm" data-open="${r.id}">Ver</button></div></div>`}).join('')}
  <div class="blk row"><button class="btn ${next?'':'pri'} sp" data-a="nextwk">Generar semana ${wk+1}</button><button class="btn" data-a="quiz">Mis datos</button></div>
  <div class="blk"><button class="btn ${S.conf==='rewk'?'pri':''}" data-a="rewk" style="width:100%">${S.conf==='rewk'?'¿Seguro? Tocá de nuevo':'No me gusta: rearmar la semana '+wk}</button></div></section>
@@ -694,7 +709,7 @@ function vQuiz(){const q=S.q;const C=(k,opts)=>`<div class="row" style="gap:8px"
  <div class="card stack" style="margin-top:14px">
  <div><h3>¿Dónde entrenás?</h3>${C('place',Object.entries(PLACES).map(([k,v])=>[k,v[0]]))}</div>
  <div><h3>¿Qué elementos tenés?</h3><p class="note" style="margin:2px 0 6px">Sin nada también se puede: siempre suma ejercicios con el peso del cuerpo.</p><div class="row" style="gap:8px">${Object.entries(EQN).map(([k,n])=>`<button class="btn sm" data-a="qeq" data-v="${k}" aria-pressed="${!!q.eq[k]}" ${q.eq[k]?'style="background:var(--ink);color:var(--bg);border-color:var(--ink)"':''}>${n}</button>`).join('')}</div></div>
- <div><h3>¿Qué querés lograr?</h3>${C('goal',Object.entries(GOALS).map(([k,v])=>[k,v[0]]))}<p class="note" style="margin:6px 0 0">${esc(GOALS[q.goal][1])}</p></div>
+ <div><h3>¿Qué querés lograr?</h3><p class="note" style="margin:2px 0 6px">Podés elegir hasta 2: los días se alternan entre los dos.</p><div class="row" style="gap:8px">${Object.entries(GOALS).map(([k,v])=>{const on=k===q.goal||k===q.goal2;return `<button class="btn sm" data-a="qgoal" data-v="${k}" aria-pressed="${on}" ${on?'style="background:var(--ink);color:var(--bg);border-color:var(--ink)"':''}>${esc(v[0])}</button>`}).join('')}</div>${[q.goal,q.goal2].filter(Boolean).map(g=>`<p class="note" style="margin:6px 0 0"><b>${esc(GOALS[g][0])}:</b> ${esc(GOALS[g][1])}</p>`).join('')}</div>
  <div><h3>¿Cuál es tu nivel?</h3>${C('lvl',LVL.map((l,i)=>[i,l[0]]))}</div>
  <div><h3>¿Cuántos días por semana?</h3>${C('days',[2,3,4,5,6].map(n=>[n,n]))}</div>
  <div><h3>¿Cuánto tiempo por día? (WOD)</h3>${C('min',[20,30,45,60].map(n=>[n,n+' min']))}</div>
@@ -1024,11 +1039,14 @@ function A(a,t){const v=t.dataset.v;
  switch(a){
  case 'quiz':S.q=S.profile?Object.assign({st:10,vu:3,rest:60},structuredClone(S.profile)):{place:'box',eq:Object.fromEntries(PLACES.box[1].split(' ').map(k=>[k,1])),goal:'forma',lvl:1,days:4,min:30,st:10,vu:3,rest:60};S.view='quiz';render();scrollTo(0,0);break;
  case 'qset':{const k=t.dataset.k;S.q[k]=k==='goal'||k==='place'?v:+v;if(k==='place')S.q.eq=Object.fromEntries(PLACES[v][1].split(' ').filter(Boolean).map(x=>[x,1]));render();break}
+ case 'qgoal':{let G=[S.q.goal,S.q.goal2].filter(Boolean);if(G.includes(v)){if(G.length>1)G=G.filter(x=>x!==v)}else if(G.length<2)G.push(v);else G=[G[0],v];S.q.goal=G[0];S.q.goal2=G[1]||null;render();break}
  case 'qeq':S.q.eq[v]=S.q.eq[v]?0:1;render();break;
  case 'qgo':S.profile=Object.assign({id:'profile'},S.q);put('profile',S.profile);if(S.mode==='fun')genFunWeek(S.fplan?S.fplan.week:1);else genWeek(S.plan?S.plan.week:1);S.view='list';render();scrollTo(0,0);break;
  case 'nextwk':genWeek((S.plan?S.plan.week:0)+1);render();scrollTo(0,0);break;
  case 'one':{const r=genOne();S.sel=r.id;S.view='detail';render();scrollTo(0,0);break}
  case 'mode':S.mode=v==='fun'?'fun':'wod';try{localStorage.setItem('rutinas.mode',S.mode)}catch(e){}render();break;
+ case 'vari':{S.vari=S.vari||{};const k=t.dataset.v;S.vari[k]=S.vari[k]==null?0:S.vari[k]+1;render();break}
+ case 'varix':{if(S.vari)delete S.vari[t.dataset.v];render();break}
  case 'regen':{const r=S.routines.find(x=>x.id===S.sel);if(r){regen(r);render();scrollTo(0,0)}break}
  case 'rewk':if(S.conf!=='rewk'){S.conf='rewk';render();break}S.conf=null;genWeek(S.plan?S.plan.week:1);render();break;
  case 'refun':if(S.conf!=='refun'){S.conf='refun';render();break}S.conf=null;genFunWeek(S.fplan?S.fplan.week:1);render();break;
@@ -1070,7 +1088,7 @@ function vDetail(){const r=S.routines.find(x=>x.id===S.sel);if(!r){S.view='list'
 function canRegen(r){return !!(r.plan||r.fun||r.gen||(/^(Mi rutina|Circuito) \d/.test(r.title)))}
 function regen(r){const av=new Set(r.blocks.flatMap(b=>b.exercises.map(e=>e.name)));if(r.fun||r.cat==='fun')memLoad(S.fplan,S.routines.filter(x=>x.fun&&x.id!==r.id));else memLoad(S.plan,S.routines.filter(x=>x.plan&&x.id!==r.id));if(r.fmt)RECF.add(r.fmt);
  if(r.fun||r.cat==='fun')r.blocks=genCircuit(r.fun?r.fun.w:1,av);
- else{const rot=ROT[S.profile.goal],type=r.plan?r.plan.type:(r.gen&&r.gen!=='fun'?r.gen:rot[Math.floor(Math.random()*rot.length)]);r.blocks=genDay(type,r.plan?r.plan.w:1,av);r.fmt=LASTFMT}
+ else{const rot=rotOf(S.profile),type=r.plan?r.plan.type:(r.gen&&r.gen!=='fun'?r.gen:rot[Math.floor(Math.random()*rot.length)]);r.blocks=genDay(type,r.plan?r.plan.w:1,av,r.plan?r.plan.d:0);r.fmt=LASTFMT}
  const n=norm(structuredClone(r));r.blocks=n.blocks;put('routine',r)}
 
 function vEdit(){const r=S.edit;
