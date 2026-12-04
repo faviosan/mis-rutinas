@@ -275,7 +275,7 @@ const fmtRest=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function restNow(){const a=S.active,r=a&&curR(),b=r&&r.blocks[a.bi];return (b&&b.rest)||60}
 function restCtl(b){return `<div class="row" style="justify-content:center;margin:0 0 10px"><span class="note">Descanso entre series</span><button class="btn sm" data-a="restm" aria-label="Menos descanso">−15 s</button><b style="min-width:3.5ch;text-align:center">${fmtRest(b.rest||60)}</b><button class="btn sm" data-a="restp" aria-label="Más descanso">+15 s</button></div>`}
 function tyx(b){const m=b.minutes,n=nRounds(b);const t={amrap:['AMRAP',`Todas las rondas que puedas${m?' en '+m+' min':''}, sin pausas obligatorias. Tu resultado son las rondas completas.`],
- emom:['EMOM',`Cada minuto arrancás un ejercicio: hacés las repeticiones y lo que sobra del minuto es descanso${m?'. Son '+m+' minutos':''}.`],
+ emom:['EMOM',`Al empezar cada minuto hacés lo que te toca en ese minuto, y lo que sobra es descanso${m?'. Son '+m+' minutos':''}.`],
  fortime:['Por tiempo',`Hacés todo lo más rápido posible${m?', con '+m+' min de límite':''}. Tu resultado es el tiempo.`],
  rounds:['Rondas',`${n} ${n===1?'vuelta':'vueltas'} a tu ritmo, descansando entre vueltas.`],
  tabata:['Tabata',`20 s a fondo y 10 s de pausa, ${b.rounds||8} veces.`],
@@ -563,8 +563,12 @@ function genDay(type,wk,avoid){const P=S.profile,T=P.min,pick=picker(avoid);
  else if(type==='fortime'&&V==='completar'){const reps=P.lvl===2?[40,30,20,15,10]:[25,20,15,12,10];const ex=['c','p','h','e','z'].map(g=>pick(g,true)).filter(Boolean);
   blocks.push({name:'WOD · A completar',type:'fortime',minutes:M,note:`Una sola pasada: terminás todas las repeticiones de un ejercicio antes de pasar al siguiente. Tiempo límite: ${M} min.`,exercises:ex.map((x,i)=>({name:x[0],reps:x[3]==='reps'?Math.max(5,Math.round(reps[i]*prog)):qtyOf(x,prog),unit:x[3],how:x[5]}))})}
  else if(type==='amrap'){const ex=pat.slice(0,M>=12?4:3).map(g=>pick(g)).filter(Boolean);blocks.push({name:'WOD · AMRAP',type:'amrap',minutes:M,note:'Todas las rondas que puedas en el tiempo.',exercises:ex.map(x=>mkEx(x,prog))})}
- else if(type==='emom'){const k=M>=16?4:3;M=Math.max(k*2,Math.round(M/k)*k);const ex=pat.slice(0,k).map(g=>pick(g)).filter(Boolean);
-  blocks.push({name:'WOD · EMOM',type:'emom',minutes:M,note:'Cada minuto un ejercicio, en este orden: '+ex.map((x,i)=>`min ${i+1} ${x[0].toLowerCase()}`).join(', ')+'. Lo que sobra del minuto es pausa.',exercises:ex.map(x=>mkEx(x,.6*prog))})}
+ else if(type==='emom'){const k=M>=12?3:2,R=Math.max(3,Math.min(k===3?4:6,Math.floor(Math.min(12,M)/k))),EM=R*k;
+  const st=Array.from({length:k},(_,i)=>[pat[(2*i)%4],pat[(2*i+1)%4]].map(g=>pick(g,true)).filter(Boolean));
+  const ex=[];st.forEach((pr,i)=>pr.forEach((x,j)=>ex.push({name:x[0],reps:qtyOf(x,(j?.5:.6)*prog),unit:x[3],how:x[5],note:'Minuto '+(i+1)})));
+  blocks.push({name:'WOD · EMOM',type:'emom',minutes:EM,rounds:R,note:`Cada minuto cambia: ${st.map((pr,i)=>`min ${i+1}: ${pr.map(x=>x[0].toLowerCase()).join(' + ')}`).join(' · ')}. Son ${R} vueltas de ${k} minutos. Hacés los dos ejercicios del minuto y lo que sobra es pausa.`,exercises:ex});
+  const rest=M-EM;if(rest>=6){const fx=['c','z','p'].map(g=>pick(g,true)).filter(Boolean),FM=Math.min(10,rest);
+   blocks.push({name:'WOD · AMRAP corto',type:'amrap',minutes:FM,note:'Para cerrar: todas las rondas que puedas, a ritmo constante.',exercises:fx.map(x=>mkEx(x,.8*prog))})}}
  else if(type==='fortime'){const sc=[[15,12,9],[21,15,9],[27,21,15,9]][P.lvl].map(n=>Math.max(3,Math.round(n*prog)));const ex=pat.slice(0,3).map(g=>pick(g,true)).filter(Boolean);
   blocks.push({name:'WOD · Por tiempo',type:'fortime',minutes:M,note:`Lo más rápido posible. Tiempo límite: ${M} min.`,exercises:ex.map(x=>({name:x[0],scheme:x[1]==='c'&&x[3]==='reps'&&x[4]>20?sc.map(n=>n*2):sc,unit:x[3],how:x[5]}))})}
  else if(type==='tabata'){const n=Math.max(1,Math.min(4,Math.floor(M/5)));for(let i=0;i<n;i++){const ex=[pick(pat[(i*2)%4]),pick(pat[(i*2+1)%4])].filter(Boolean);
