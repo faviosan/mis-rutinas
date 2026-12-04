@@ -377,7 +377,7 @@ function exInfo(e){const f=fx(e);return `<div style="font-weight:600">${esc(f.n)
 function norm(r){
   r.id=r.id||uid6();r.created=r.created||Date.now();r.title=String(r.title||'Rutina').slice(0,80);
   r.blocks=(Array.isArray(r.blocks)?r.blocks:[]).map(b=>{
-    const nb={name:String(b.name||'Bloque'),type:TYPES[b.type]?b.type:'rounds',minutes:+b.minutes||null,rounds:+b.rounds||null,scheme:arr(b.scheme),rest:+b.rest||null,note:b.note?String(b.note):'',work:+b.work||null};
+    const nb={name:String(b.name||'Bloque'),type:TYPES[b.type]?b.type:'rounds',minutes:+b.minutes||null,rounds:+b.rounds||null,scheme:arr(b.scheme),rest:+b.rest||null,note:b.note?String(b.note):'',work:+b.work||null,every:+b.every||null};
     nb.exercises=(Array.isArray(b.exercises)?b.exercises:[]).map(e=>({name:String(e.name||'Ejercicio'),reps:+e.reps||null,scheme:arr(e.scheme),unit:UNITS[e.unit]!=null?e.unit:'reps',note:e.note?String(e.note):'',orig:e.orig?String(e.orig).slice(0,80):'',how:e.how?String(e.how).slice(0,200):''}));
     return nb});
   return r}
@@ -392,7 +392,7 @@ function bMin(b){const ne=Math.max(1,b.exercises.length),n=nRounds(b);
 function rMin(r){const t=r.blocks.reduce((a,b)=>a+bMin(b),0)+Math.max(0,r.blocks.length-1);return Math.max(1,Math.round(t))}
 function repsAt(b,e,i){const s=e.scheme||b.scheme;if(s)return s[Math.min(i,s.length-1)];return e.reps}
 function repLabel(b,e,i){const r=repsAt(b,e,i);return r==null?(b.type==='circuit'?(b.work||40)+' s':b.type==='tabata'?'20 s':'—'):r+(UNITS[e.unit]||'')}
-function blockLine(b){if(b.type==='circuit')return `Circuito · ${b.exercises.length} estaciones · ${b.work||40}/${b.rest||20} · ${b.rounds||3} vueltas`;const p=[TYPES[b.type]];if(b.minutes)p.push(b.minutes+' min');if(b.type!=='amrap'&&nRounds(b)>1)p.push(nRounds(b)+' rondas');if(b.scheme)p.push(b.scheme.join('-'));if(b.rest)p.push('desc. '+b.rest+' s');return p.join(' · ')}
+function blockLine(b){if(b.type==='circuit')return `Circuito · ${b.exercises.length} estaciones · ${b.work||40}/${b.rest||20} · ${b.rounds||3} vueltas`;const p=[TYPES[b.type]+(b.every?' cada '+b.every+' min':'')];if(b.minutes)p.push(b.minutes+' min');if(b.type!=='amrap'&&nRounds(b)>1)p.push(nRounds(b)+' rondas');if(b.scheme)p.push(b.scheme.join('-'));if(b.rest)p.push('desc. '+b.rest+' s');return p.join(' · ')}
 
 /* ---------- clock ---------- */
 const clk={mode:'up',total:0,work:0,rest:0,rounds:0,acc:0,t0:0,run:false,last:null};
@@ -436,7 +436,7 @@ function clockHTML(modes){return `<div class="clock">${modes?`<div class="modes"
  <div class="row"><button class="btn pri" id="clkGo" style="min-width:130px">Empezar</button><button class="btn" id="clkReset">Reiniciar</button>${modes?'':`<button class="btn" id="clkRest">Descanso ${fmtRest(restNow())}</button>`}</div></div>`}
 function clockForBlock(b){
   if(b.type==='amrap'&&b.minutes)return{mode:'down',total:b.minutes*60000};
-  if(b.type==='emom')return{mode:'int',work:60000,rest:0,rounds:b.minutes||nRounds(b)||10};
+  if(b.type==='emom')return{mode:'int',work:(b.every||1)*60000,rest:0,rounds:b.every?Math.round((b.minutes||10)/b.every):(b.minutes||nRounds(b)||10)};
   if(b.type==='circuit')return{mode:'int',work:(b.work||40)*1000,rest:(b.rest||20)*1000,rounds:(b.rounds||3)*Math.max(1,b.exercises.length)};
   if(b.type==='tabata')return{mode:'int',work:(b.work||20)*1000,rest:(b.rest||10)*1000,rounds:b.rounds||8};
   if(b.minutes&&b.type==='fortime')return{mode:'up',cap:b.minutes};
@@ -580,15 +580,125 @@ const CAT=[
 ['Plancha con toques de hombro','z',[],'reps',20,'En plancha alta, tocás el hombro contrario alternando sin mover la cadera.'],
 ['Pies a la barra','z',['dom'],'reps',10,'Colgado de la barra, subís los pies hasta tocarla.',1],
 ['Rodillas al pecho colgado','z',['dom'],'reps',12,'Colgado de la barra, subís las rodillas al pecho.']];
+CAT.push(
+['Trote en el lugar','c',[],'s',40,'Trotás en el lugar levantando bien las rodillas.'],
+['Rodillas arriba','c',[],'reps',30,'Corrés en el lugar subiendo las rodillas a la altura de la cadera.'],
+['Talones a la cola','c',[],'reps',30,'Corrés en el lugar llevando los talones hacia los glúteos.'],
+['Shuttle run (ida y vuelta)','c',['run'],'m',100,'Corrés ida y vuelta entre dos marcas, tocando el piso en cada giro.'],
+['Burpees sobre la barra','c',['bb'],'reps',8,'Hacés un burpee y al pararte saltás por encima de la barra apoyada en el piso.',1],
+['Burpees al cajón','c',['cajon'],'reps',8,'Hacés un burpee y al levantarte saltás arriba del cajón.',1],
+['Burpees con salto lateral','c',[],'reps',10,'Burpee y al pararte saltás de costado por encima de una línea.'],
+['Saltos laterales','c',[],'reps',30,'Saltás de un lado al otro de una línea con los pies juntos.'],
+['Patinador','c',[],'reps',20,'Saltás de costado de un pie al otro, como patinando.'],
+['Sprawl','c',[],'reps',12,'Como un burpee sin flexión ni salto: bajás, llevás las piernas atrás y volvés rápido.'],
+['Saltos en estrella','c',[],'reps',15,'Desde cuclillas saltás abriendo brazos y piernas en el aire.'],
+['Escaladores cruzados','c',[],'reps',30,'En plancha, llevás cada rodilla hacia el codo contrario.'],
+['Subidas al step','c',['step'],'reps',30,'Subís y bajás del step alternando la pierna que sube.'],
+['Saltos al step','c',['step'],'reps',20,'Saltos rápidos arriba y abajo del step con los dos pies.'],
+['Gusano (inchworm)','c',[],'reps',8,'De pie, caminás con las manos hasta la plancha y volvés.'],
+['Saltos con media vuelta','c',[],'reps',12,'Saltás girando media vuelta en el aire y caés suave.'],
+['Remo en máquina (metros)','c',['remo'],'m',250,'Remás tirando con piernas primero y después brazos.'],
+['Saltos a la soga cruzados','c',['soga'],'reps',30,'Saltos a la soga cruzando los brazos cada tanto.',1],
+['Sentadilla sumo','p',[],'reps',20,'Piernas bien abiertas y puntas afuera, bajás con la espalda recta.'],
+['Sentadilla sumo con pesa rusa','p',['kb','db'],'reps',15,'Sentadilla con piernas abiertas sosteniendo la pesa entre las piernas.'],
+['Sentadilla isométrica','p',[],'s',30,'Bajás a media sentadilla y te quedás quieto.'],
+['Sentadilla en la pared','p',[],'s',40,'Espalda contra la pared y rodillas a 90°, sin moverte.'],
+['Estocadas hacia atrás','p',[],'reps',20,'Das un paso largo atrás y bajás la rodilla casi al piso, alternando.'],
+['Estocadas laterales','p',[],'reps',16,'Paso largo al costado y bajás sobre esa pierna, con la otra estirada.'],
+['Estocadas caminando','p',[],'reps',20,'Estocadas avanzando, alternando las piernas en cada paso.'],
+['Estocadas con salto','p',[],'reps',16,'Desde la estocada saltás y cambiás de pierna en el aire.',1],
+['Estocadas con mancuernas','p',['db','kb'],'reps',16,'Estocadas sosteniendo una mancuerna en cada mano.'],
+['Sentadilla búlgara','p',[],'reps',12,'Pie de atrás apoyado en un banco, bajás con la pierna de adelante.',1],
+['Sentadilla con barra (back squat)','p',['bb'],'reps',10,'Barra sobre la espalda alta, bajás hasta romper el paralelo y subís.'],
+['Sentadilla con peso arriba (overhead)','p',['bb','db'],'reps',8,'Sentadilla con el peso sostenido arriba con los brazos estirados.',2],
+['Pistol (sentadilla a una pierna)','p',[],'reps',6,'Bajás en sentadilla sobre una sola pierna con la otra estirada adelante.',2],
+['Subidas al cajón con peso','p',['cajon'],'reps',14,'Subís al cajón con una pierna llevando mancuernas o pesa, alternando.',1],
+['Sentadilla con banda','p',['bnd'],'reps',20,'Banda pisada y en los hombros, hacés sentadillas contra la resistencia.'],
+['Sentadilla con balón medicinal','p',['med'],'reps',15,'Sentadilla sosteniendo el balón contra el pecho.'],
+['Elevación de talones','p',[],'reps',25,'Subís en puntas de pie y bajás despacio.'],
+['Sentadilla cosaca','p',[],'reps',12,'Piernas muy abiertas, bajás sobre un lado con la otra pierna estirada.',1],
+['Thruster con mancuernas','p',['db','kb'],'reps',12,'Sentadilla con las mancuernas en los hombros y al subir las empujás arriba.'],
+['Buenos días','h',[],'reps',15,'Manos detrás de la cabeza, inclinás el torso adelante con la espalda recta y volvés.'],
+['Buenos días con banda','h',['bnd'],'reps',15,'Banda pisada y detrás del cuello, inclinás el torso y volvés empujando la cadera.'],
+['Puente de glúteos a una pierna','h',[],'reps',12,'Puente de glúteos con una pierna estirada en el aire, alternando.'],
+['Peso muerto a una pierna','h',['db','kb'],'reps',10,'Inclinás el torso estirando una pierna atrás, con la pesa hacia el piso.',1],
+['Peso muerto rumano','h',['bb','db'],'reps',10,'Piernas casi estiradas, bajás el peso rozando las piernas y volvés empujando la cadera.'],
+['Tirón alto sumo','h',['kb','bb'],'reps',12,'Desde peso muerto con piernas abiertas, al subir tirás el peso hasta el mentón.',1],
+['Swing americano','h',['kb'],'reps',12,'Swing hasta llevar la pesa por arriba de la cabeza.',1],
+['Swing a una mano','h',['kb'],'reps',12,'Swing con una sola mano, cambiando de mano a la mitad.'],
+['Cargada con pesa rusa','h',['kb'],'reps',12,'Llevás la pesa de entre las piernas al hombro en un movimiento.'],
+['Cargada con mancuernas','h',['db'],'reps',12,'Desde las rodillas subís las mancuernas a los hombros con un tirón de cadera.'],
+['Cargada colgante','h',['bb'],'reps',8,'Desde la altura de las rodillas cargás la barra a los hombros.',1],
+['Arranque con pesa rusa','h',['kb'],'reps',10,'De entre las piernas a arriba de la cabeza en un solo tirón, con una mano.',1],
+['Arranque de potencia','h',['bb'],'reps',6,'Barra del piso a arriba de la cabeza en un solo movimiento.',2],
+['Cargada y envión','h',['bb'],'reps',5,'Cargás la barra a los hombros y la empujás arriba de la cabeza.',2],
+['Empuje de cadera (hip thrust)','h',['bb','db'],'reps',12,'Espalda apoyada en un banco, subís la cadera con el peso sobre ella.'],
+['Patada de burro','h',[],'reps',16,'En cuatro apoyos, empujás una pierna hacia arriba con la rodilla doblada.'],
+['Superman','h',[],'reps',15,'Boca abajo, levantás brazos y piernas a la vez.'],
+['Balón al hombro','h',['med'],'reps',12,'Levantás el balón del piso y lo llevás a un hombro, alternando.'],
+['Flexiones con rodillas','e',[],'reps',12,'Flexiones apoyando las rodillas en el piso.'],
+['Flexiones diamante','e',[],'reps',8,'Flexiones con las manos juntas formando un diamante debajo del pecho.',1],
+['Flexiones con aplauso','e',[],'reps',6,'Flexión explosiva despegando las manos para aplaudir.',2],
+['Flexiones declinadas','e',[],'reps',10,'Flexiones con los pies apoyados en un banco o cajón.',1],
+['Flexiones despegando las manos','e',[],'reps',10,'Bajás hasta el piso, despegás las manos un segundo y volvés a subir.'],
+['Fondos en anillas','e',['anil'],'reps',6,'Sostenido en las anillas, bajás doblando los codos y subís.',2],
+['Press de pecho con mancuernas','e',['db'],'reps',12,'Acostado, empujás las mancuernas desde el pecho hacia arriba.'],
+['Press de banca','e',['bb'],'reps',10,'Acostado en el banco, bajás la barra al pecho y la empujás.'],
+['Press Arnold','e',['db'],'reps',10,'Press de hombros girando las mancuernas mientras subís.'],
+['Vuelos laterales','e',['db','bnd'],'reps',12,'Brazos casi estirados, levantás el peso a los costados hasta los hombros.'],
+['Press con pesa rusa','e',['kb'],'reps',10,'Desde el hombro empujás la pesa arriba, con una mano.'],
+['Envión con mancuernas','e',['db'],'reps',10,'Flexión corta de rodillas y empujás las mancuernas arriba rápido.'],
+['Flexiones de vertical contra la pared','e',[],'reps',5,'Haciendo la vertical contra la pared, bajás la cabeza al piso y empujás.',2],
+['Caminata a la pared','e',[],'reps',3,'Desde plancha, subís los pies por la pared hasta quedar casi vertical y volvés.',1],
+['Pase de pecho con balón','e',['med'],'reps',15,'Empujás el balón desde el pecho contra la pared y lo atrapás.'],
+['Press con balón medicinal','e',['med'],'reps',15,'Empujás el balón desde el pecho hacia arriba de la cabeza.'],
+['Empuje de pecho con banda','e',['bnd'],'reps',15,'Banda por detrás de la espalda, empujás hacia adelante con los dos brazos.'],
+['Dominadas australianas','t',['anil','dom'],'reps',12,'Colgado de una barra baja con el cuerpo recto, llevás el pecho a la barra.'],
+['Dominadas con salto','t',['dom'],'reps',10,'Saltás para ayudarte a subir y bajás despacio.'],
+['Dominadas con banda','t',['dom'],'reps',8,'Dominadas con una banda bajo los pies para que te ayude a subir.'],
+['Dominadas supinas','t',['dom'],'reps',8,'Dominadas con las palmas mirando hacia vos.',1],
+['Muscle up en barra','t',['dom'],'reps',3,'Dominada explosiva hasta pasar el torso por arriba de la barra.',2],
+['Muscle up en anillas','t',['anil'],'reps',3,'Desde colgado, pasás el cuerpo por encima de las anillas.',2],
+['Remo con barra','t',['bb'],'reps',10,'Torso inclinado, tirás la barra hacia el ombligo.'],
+['Remo renegado','t',['db','kb'],'reps',12,'En plancha sobre las mancuernas, remás con un brazo y después con el otro.',1],
+['Tirón de banda a la cara','t',['bnd'],'reps',15,'Tirás la banda hacia la cara abriendo los codos.'],
+['Remo al mentón','t',['kb','db'],'reps',12,'Tirás la pesa desde la cadera hasta el mentón con los codos altos.'],
+['Curl de bíceps','t',['db','bnd','bb'],'reps',12,'Doblás los codos llevando el peso hacia los hombros.'],
+['Colgado de la barra','t',['dom'],'s',30,'Colgado de la barra con los brazos estirados y los hombros activos.'],
+['Nadador boca abajo','t',[],'reps',15,'Boca abajo, levantás el pecho y llevás los codos hacia atrás como remando.'],
+['Y-T-W en el piso','t',[],'reps',10,'Boca abajo, levantás los brazos formando una Y, una T y una W.'],
+['Plancha lateral','z',[],'s',30,'Apoyado en un antebrazo y el costado del pie, con la cadera arriba. Cambiás de lado.'],
+['Bicho muerto','z',[],'reps',20,'Boca arriba, estirás brazo y pierna contrarios sin despegar la zona lumbar.'],
+['Bicicleta abdominal','z',[],'reps',30,'Boca arriba, llevás el codo a la rodilla contraria como pedaleando.'],
+['Elevación de piernas','z',[],'reps',15,'Boca arriba, subís las piernas estiradas y bajás sin tocar el piso.'],
+['Tijeras','z',[],'reps',30,'Boca arriba con las piernas despegadas, las cruzás alternando.'],
+['Abdominal mariposa','z',[],'reps',20,'Plantas de los pies juntas, subís el torso y tocás el piso adelante.'],
+['Balanceo en canoa (hollow rock)','z',[],'reps',15,'En posición de canoa, te balanceás adelante y atrás sin aflojar.',1],
+['Plancha que camina','z',[],'reps',10,'Pasás de plancha en antebrazos a plancha alta y volvés.'],
+['Giros rusos con peso','z',['med','kb','db'],'reps',20,'Giros rusos sosteniendo el peso con las dos manos.'],
+['Leñador con banda','z',['bnd'],'reps',12,'Tirás la banda en diagonal de arriba hacia abajo girando el torso.'],
+['Antirrotación con banda','z',['bnd'],'reps',12,'Banda al costado, la empujás al frente sin dejar que te gire.'],
+['Toques de talón','z',[],'reps',30,'Boca arriba con las rodillas dobladas, tocás un talón y el otro con las manos.'],
+['Plancha araña','z',[],'reps',16,'En plancha, llevás la rodilla al codo del mismo lado, alternando.'],
+['Piernas en L (L-sit)','z',['dom','anil'],'s',15,'Sostenido con los brazos, piernas estiradas al frente formando una L.',2],
+['Abdominal con balón medicinal','z',['med'],'reps',15,'Abdominal tocando el balón en el piso detrás de la cabeza y adelante.']);
+
 const ROT={forma:['amrap','emom','fortime','tabata','rounds'],fuerza:['emom','fortime','amrap','rounds'],quemar:['amrap','tabata','emom','fortime','rounds'],resis:['fortime','amrap','rounds','emom']};
 const PAT={forma:['p','e','c','z'],fuerza:['h','e','t','p'],quemar:['c','p','c','z'],resis:['c','p','t','z']};
 function qtyOf(x,f){const P=S.profile;let v=x[4]*LVL[P.lvl][1]*(f||1);if(x[3]==='s')return Math.max(10,Math.round(v/5)*5);if(x[3]==='m')return Math.max(100,Math.round(v/50)*50);return Math.max(3,Math.round(v))}
 function picker(avoid){const P=S.profile,used=new Set();
  const ok=x=>(!x[2].length||x[2].some(q=>P.eq[q]))&&(x[6]==null||P.lvl>=x[6]);
  return (g,noTime)=>{const base=CAT.filter(x=>ok(x)&&!used.has(x[0])&&(!noTime||x[3]==='reps'||x[3]==='cal'));
-  let c=base.filter(x=>x[1]===g&&!avoid.has(x[0]));if(!c.length)c=base.filter(x=>x[1]===g);if(!c.length)c=base.filter(x=>!avoid.has(x[0]));if(!c.length)c=base;if(!c.length)return null;
+  let c=base.filter(x=>x[1]===g&&!avoid.has(x[0])&&!REC.has(x[0]));if(c.length<2)c=base.filter(x=>x[1]===g&&!avoid.has(x[0]));if(!c.length)c=base.filter(x=>x[1]===g);if(!c.length)c=base.filter(x=>!avoid.has(x[0]));if(!c.length)c=base;if(!c.length)return null;
   const w=c.filter(x=>x[2].length);if(w.length&&Math.random()<.6)c=w;const x=c[Math.floor(Math.random()*c.length)];used.add(x[0]);return x}}
-const STRLO=['Sentadilla frontal','Peso muerto','Sentadilla goblet','Peso muerto con pesa rusa','Estocadas','Sentadillas'],STRPU=['Press de hombros','Press con impulso','Flexiones de brazos','Press con banda'],STRPL=['Dominadas','Remo con mancuerna','Remo en anillas','Remo con banda'];
+const STRLO=['Sentadilla frontal','Peso muerto','Sentadilla goblet','Peso muerto con pesa rusa','Estocadas','Sentadillas','Sentadilla con barra (back squat)','Peso muerto rumano','Sentadilla búlgara','Empuje de cadera (hip thrust)','Estocadas con mancuernas','Peso muerto a una pierna'],STRPU=['Press de hombros','Press con impulso','Flexiones de brazos','Press con banda','Press de banca','Press de pecho con mancuernas','Press Arnold','Press con pesa rusa','Flexiones diamante'],STRPL=['Dominadas','Remo con mancuerna','Remo en anillas','Remo con banda','Remo con barra','Remo renegado','Dominadas supinas','Dominadas australianas'];
+/* memoria de 3 semanas: ejercicios y formatos usados hace poco */
+let REC=new Set(),RECF=new Set();
+function histOf(o){return (o&&Array.isArray(o.hist)?o.hist:[]).slice(-3)}
+function memLoad(o,extra){REC=new Set();RECF=new Set();histOf(o).forEach(h=>{(h.ex||[]).forEach(n=>REC.add(n));(h.f||[]).forEach(f=>RECF.add(f))});(extra||[]).forEach(r=>{r.blocks.forEach(b=>b.name!=='Entrada en calor'&&b.exercises.forEach(e=>REC.add(e.name)));if(r.fmt)RECF.add(r.fmt)})}
+function memSnap(L,w){const ex=new Set(),f=new Set();L.forEach(r=>{r.blocks.forEach(b=>b.name!=='Entrada en calor'&&b.exercises.forEach(e=>ex.add(e.name)));if(r.fmt)f.add(r.fmt)});return{w,ex:[...ex],f:[...f]}}
+function pickVar(type,list){const fresh=list.filter(v=>!RECF.has(type+':'+v));const L=fresh.length?fresh:list;return L[Math.floor(Math.random()*L.length)]}
+let LASTFMT='';
 function strPick(list,avoid){const P=S.profile;let c=CAT.filter(x=>list.includes(x[0])&&(!x[2].length||x[2].some(q=>P.eq[q])));if(!c.length&&list!==STRLO)c=CAT.filter(x=>STRPU.concat(STRPL).includes(x[0])&&(!x[2].length||x[2].some(q=>P.eq[q])));
  const w=c.filter(x=>x[2].length&&!avoid.has(x[0]));if(w.length)c=w;return c.length?c[Math.floor(Math.random()*c.length)]:null}
 const mkEx=(x,f,extra)=>Object.assign({name:x[0],reps:qtyOf(x,f),unit:x[3],how:x[5]},extra||{});
@@ -600,7 +710,20 @@ function genDay(type,wk,avoid){const P=S.profile,T=P.min,pick=picker(avoid);
  if(str){const lo=strPick(STRLO,avoid),up=strPick(Math.random()<.5?STRPU:STRPL,avoid);const R=P.goal==='fuerza'?5:4,rp=P.goal==='fuerza'?(P.lvl?5:8):8;
   blocks.push({name:'Fuerza',type:'sets',rounds:R,rest:P.rest||60,note:`${R} series de ${rp}. Elegí un peso con el que las últimas 2 repeticiones cuesten.`,exercises:[lo,up].filter(Boolean).map(x=>({name:x[0],reps:x[2].length?rp:Math.max(10,qtyOf(x)),unit:'reps',how:x[5]}))})}
  const pat=PAT[P.goal];
- if(type==='amrap'){const ex=pat.slice(0,M>=12?4:3).map(g=>pick(g)).filter(Boolean);blocks.push({name:'WOD · AMRAP',type:'amrap',minutes:M,note:'Todas las rondas que puedas en el tiempo.',exercises:ex.map(x=>mkEx(x,prog))})}
+ const V=pickVar(type,{amrap:['clasico','escalera'],emom:['rotativo','e2mom','deathby'],fortime:['desc','chipper','escalera'],tabata:['clasico'],rounds:['clasico','desc']}[type]||['clasico']);LASTFMT=type+':'+V;
+ if(type==='amrap'&&V==='escalera'){const ex=pat.slice(0,3).map(g=>pick(g,true)).filter(Boolean),st=P.lvl===2?3:2;
+  blocks.push({name:'WOD · AMRAP escalera',type:'amrap',minutes:M,note:`Escalera: ${st} repeticiones de cada uno en la ronda 1, ${st*2} en la 2, ${st*3} en la 3… sumás ${st} por ronda hasta que se termine el tiempo.`,exercises:ex.map(x=>({name:x[0],scheme:Array.from({length:15},(_,i)=>st*(i+1)),unit:x[3],how:x[5]}))})}
+ else if(type==='emom'&&V==='e2mom'){const R=Math.max(4,Math.round(M/2));const ex=pat.slice(0,2).map(g=>pick(g,true)).filter(Boolean);
+  blocks.push({name:'WOD · EMOM cada 2 min',type:'emom',every:2,minutes:R*2,rounds:R,note:`Cada 2 minutos hacés los ${ex.length} ejercicios seguidos. Lo que sobra es pausa. ${R} vueltas.`,exercises:ex.map(x=>mkEx(x,.9*prog))})}
+ else if(type==='emom'&&V==='deathby'){const N=Math.max(8,Math.min(15,M));const x=pick(['c','p','c'][Math.floor(Math.random()*3)],true)||pick('p',true);
+  if(x)blocks.push({name:'WOD · Death by (minuto a minuto)',type:'emom',minutes:N,rounds:N,note:`Minuto 1: 1 repetición, minuto 2: 2, minuto 3: 3… sumás una por minuto. Si no llegás a completar dentro del minuto, terminaste: anotá hasta qué minuto llegaste.`,exercises:[{name:x[0],scheme:Array.from({length:N},(_,i)=>i+1),unit:'reps',how:x[5]}]})}
+ else if(type==='fortime'&&V==='chipper'){const ex=['c','p','h','e','t','z'].map(g=>pick(g,true)).filter(Boolean);
+  blocks.push({name:'WOD · Chipper',type:'fortime',minutes:M,note:`Una sola pasada, de arriba hacia abajo: terminás todas las repeticiones de un ejercicio antes de pasar al siguiente. Tiempo límite: ${M} min.`,exercises:ex.map(x=>mkEx(x,1.8*prog))})}
+ else if(type==='fortime'&&V==='escalera'){const sc=[[2,4,6,8,10],[3,6,9,12,15],[4,8,12,16,20]][P.lvl].map(n=>Math.max(2,Math.round(n*prog)));const ex=pat.slice(0,3).map(g=>pick(g,true)).filter(Boolean);
+  blocks.push({name:'WOD · Escalera por tiempo',type:'fortime',minutes:M,note:`Rondas que van subiendo: ${sc.join('-')}. Lo más rápido posible. Tiempo límite: ${M} min.`,exercises:ex.map(x=>({name:x[0],scheme:sc,unit:x[3],how:x[5]}))})}
+ else if(type==='rounds'&&V==='desc'){const sc=[[10,8,6,4,2],[15,12,9,6,3],[20,16,12,8,4]][P.lvl].map(n=>Math.max(2,Math.round(n*prog)));const ex=pat.slice(0,3).map(g=>pick(g,true)).filter(Boolean);
+  blocks.push({name:'WOD · Rondas descendentes',type:'rounds',note:`${sc.length} rondas que van bajando: ${sc.join('-')}. Sin pausa fija: descansá lo justo.`,exercises:ex.map(x=>({name:x[0],scheme:sc,unit:x[3],how:x[5]}))})}
+ else if(type==='amrap'){const ex=pat.slice(0,M>=12?4:3).map(g=>pick(g)).filter(Boolean);blocks.push({name:'WOD · AMRAP',type:'amrap',minutes:M,note:'Todas las rondas que puedas en el tiempo.',exercises:ex.map(x=>mkEx(x,prog))})}
  else if(type==='emom'){const k=M>=16?4:3;M=Math.max(k*2,Math.round(M/k)*k);const ex=pat.slice(0,k).map(g=>pick(g)).filter(Boolean);
   blocks.push({name:'WOD · EMOM',type:'emom',minutes:M,note:'Cada minuto un ejercicio, en este orden: '+ex.map((x,i)=>`min ${i+1} ${x[0].toLowerCase()}`).join(', ')+'. Lo que sobra del minuto es pausa.',exercises:ex.map(x=>mkEx(x,.6*prog))})}
  else if(type==='fortime'){const sc=[[15,12,9],[21,15,9],[27,21,15,9]][P.lvl].map(n=>Math.max(3,Math.round(n*prog)));const ex=pat.slice(0,3).map(g=>pick(g,true)).filter(Boolean);
@@ -613,14 +736,15 @@ function genDay(type,wk,avoid){const P=S.profile,T=P.min,pick=picker(avoid);
  return blocks}
 const TYN={amrap:'AMRAP',emom:'EMOM',fortime:'Por tiempo',tabata:'Tabata',rounds:'Rondas'};
 function genWeek(wk){const P=S.profile,rot=ROT[P.goal];
- S.routines.filter(r=>r.plan).forEach(r=>del(r.id));S.routines=S.routines.filter(r=>!r.plan);
+ const old=S.routines.filter(r=>r.plan),hist=histOf(S.plan).concat(old.length?[memSnap(old,S.plan?S.plan.week:0)]:[]).slice(-3);memLoad({hist});
+ old.forEach(r=>del(r.id));S.routines=S.routines.filter(r=>!r.plan);
  let avoid=new Set();const ids=[];
  for(let d=0;d<P.days;d++){const type=rot[(d+wk-1)%rot.length];const blocks=genDay(type,wk,avoid);
   avoid=new Set(blocks.flatMap(b=>b.exercises.map(e=>e.name)));
-  const r=norm({title:`Semana ${wk} · Día ${d+1}`,blocks});r.plan={w:wk,d,type};S.routines.push(r);ids.push(r.id);put('routine',r)}
- S.plan={id:'plan',week:wk,ids,created:Date.now()};put('plan',S.plan)}
-function genOne(){const P=S.profile,rot=ROT[P.goal],type=rot[Math.floor(Math.random()*rot.length)];
- const d=new Date(),r=norm({title:`Mi rutina ${d.getDate()}/${d.getMonth()+1} · ${TYN[type]}`,blocks:genDay(type,1,new Set())});r.gen=type;S.routines.unshift(r);put('routine',r);return r}
+  const r=norm({title:`Semana ${wk} · Día ${d+1}`,blocks});r.plan={w:wk,d,type};r.fmt=LASTFMT;RECF.add(LASTFMT);S.routines.push(r);ids.push(r.id);put('routine',r)}
+ S.plan={id:'plan',week:wk,ids,hist,created:Date.now()};put('plan',S.plan)}
+function genOne(){const P=S.profile,rot=ROT[P.goal],type=rot[Math.floor(Math.random()*rot.length)];memLoad(S.plan,S.routines.filter(r=>r.plan||r.gen));
+ const d=new Date(),r=norm({title:`Mi rutina ${d.getDate()}/${d.getMonth()+1} · ${TYN[type]}`,blocks:genDay(type,1,new Set())});r.gen=type;r.fmt=LASTFMT;S.routines.unshift(r);put('routine',r);return r}
 function planCard(){const P=S.profile;
  if(!P)return `<section class="card stack"><div><h2>Tu plan de WODs</h2><p class="sub">Respondé unas preguntas y te armo la semana completa con lo que tengas a mano. Cuando la termines, generás la siguiente, un poco más exigente.</p></div><button class="btn pri" data-a="quiz">Armar mi plan</button></section>`;
  const pr=S.routines.filter(r=>r.plan).sort((a,b)=>a.plan.d-b.plan.d),done=r=>S.sessions.some(s=>s.rid===r.id),nd=pr.filter(done).length,next=pr.find(r=>!done(r));
@@ -657,12 +781,13 @@ function genCircuit(wk,avoid){const P=S.profile,n=P.st||10,V=P.vu||3,pick=picker
  const circ={name:'Circuito funcional',type:'circuit',work:w,rest:r,rounds:dl?Math.max(2,V-1):V,note:'Al terminar cada vuelta, tomá 1 min de aire (pausá el reloj).',exercises:st.map(x=>({name:x[0],reps:null,unit:'reps',how:x[5]}))};
  return [warm,circ]}
 function genFunWeek(wk){const P=S.profile;
- S.routines.filter(r=>r.fun).forEach(r=>del(r.id));S.routines=S.routines.filter(r=>!r.fun);
+ const old=S.routines.filter(r=>r.fun),hist=histOf(S.fplan).concat(old.length?[memSnap(old,S.fplan?S.fplan.week:0)]:[]).slice(-3);memLoad({hist});
+ old.forEach(r=>del(r.id));S.routines=S.routines.filter(r=>!r.fun);
  let avoid=new Set();const ids=[];
  for(let d=0;d<P.days;d++){const blocks=genCircuit(wk,avoid);avoid=new Set(blocks[1].exercises.map(e=>e.name));
   const r=norm({title:`Funcional · Semana ${wk} · Día ${d+1}`,blocks});r.cat='fun';r.fun={w:wk,d};S.routines.push(r);ids.push(r.id);put('routine',r)}
- S.fplan={id:'fplan',week:wk,ids,created:Date.now()};put('fplan',S.fplan)}
-function genFunOne(){const d=new Date(),r=norm({title:`Circuito ${d.getDate()}/${d.getMonth()+1}`,blocks:genCircuit(1,new Set())});r.cat='fun';r.gen='fun';S.routines.unshift(r);put('routine',r);return r}
+ S.fplan={id:'fplan',week:wk,ids,hist,created:Date.now()};put('fplan',S.fplan)}
+function genFunOne(){memLoad(S.fplan,S.routines.filter(r=>r.fun||r.gen==='fun'));const d=new Date(),r=norm({title:`Circuito ${d.getDate()}/${d.getMonth()+1}`,blocks:genCircuit(1,new Set())});r.cat='fun';r.gen='fun';S.routines.unshift(r);put('routine',r);return r}
 function funCard(){const P=S.profile;
  if(!P)return `<section class="card stack"><div><h2>Tu plan de funcional</h2><p class="sub">Respondé unas preguntas y te armo la semana: entrada en calor y un circuito por estaciones con lo que tengas a mano. Cuando la termines, generás la siguiente.</p></div><button class="btn pri" data-a="quiz">Armar mi plan</button></section>`;
  const pr=S.routines.filter(r=>r.fun).sort((a,b)=>a.fun.d-b.fun.d),done=r=>S.sessions.some(s=>s.rid===r.id),nd=pr.filter(done).length,next=pr.find(r=>!done(r));
@@ -1009,9 +1134,9 @@ function vDetail(){const r=S.routines.find(x=>x.id===S.sel);if(!r){S.view='list'
   ${r.from?`<p class="note" style="margin:0;text-align:center">Rutina de tu profe ${esc(r.from.n||'')} · no se puede editar</p>`:''}${typeof sendHTML==='function'?sendHTML(r):''}
   ${!r.from&&canRegen(r)&&S.profile?`<button class="btn" data-a="regen" style="width:100%">No me gusta: armame otra</button><p class="note" style="margin:-4px 0 0;text-align:center">Mismo tipo de día, con otros ejercicios.</p>`:''}</div>`}
 function canRegen(r){return !!(r.plan||r.fun||r.gen||(/^(Mi rutina|Circuito) \d/.test(r.title)))}
-function regen(r){const av=new Set(r.blocks.flatMap(b=>b.exercises.map(e=>e.name)));
+function regen(r){const av=new Set(r.blocks.flatMap(b=>b.exercises.map(e=>e.name)));if(r.fun||r.cat==='fun')memLoad(S.fplan,S.routines.filter(x=>x.fun&&x.id!==r.id));else memLoad(S.plan,S.routines.filter(x=>x.plan&&x.id!==r.id));if(r.fmt)RECF.add(r.fmt);
  if(r.fun||r.cat==='fun')r.blocks=genCircuit(r.fun?r.fun.w:1,av);
- else{const rot=ROT[S.profile.goal],type=r.plan?r.plan.type:(r.gen&&r.gen!=='fun'?r.gen:rot[Math.floor(Math.random()*rot.length)]);r.blocks=genDay(type,r.plan?r.plan.w:1,av)}
+ else{const rot=ROT[S.profile.goal],type=r.plan?r.plan.type:(r.gen&&r.gen!=='fun'?r.gen:rot[Math.floor(Math.random()*rot.length)]);r.blocks=genDay(type,r.plan?r.plan.w:1,av);r.fmt=LASTFMT}
  const n=norm(structuredClone(r));r.blocks=n.blocks;put('routine',r)}
 
 function vEdit(){const r=S.edit;
