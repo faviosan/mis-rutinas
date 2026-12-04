@@ -245,7 +245,8 @@ const GL=[
 [/\b(burpees? over (the )?bar|bob)\b/,'Burpee saltando la barra','Burpee y al subir saltás por encima de la barra.'],
 [/\bburpees?\b/,null,'Bajás con el pecho al piso, te parás y saltás con las manos arriba.'],
 [/\b(mountain climbers?|escaladores?)\b/,'Escaladores','En plancha, llevás las rodillas al pecho alternando rápido.'],
-[/\b(jumping jacks?|saltos? de tijera)\b/,'Saltos de tijera','Saltás abriendo piernas y brazos, y volvés a cerrar.'],
+[/\b(vitalizaci[oó]n(es)?|vitalizacions)\b/,'Swing con disco (vitalizaciones)','Con el disco en las manos lo balanceás entre las piernas y con un golpe de cadera lo llevás adelante.'],
+[/\b(jumping jacks?|saltos? de tijera|angelitos?|militares)\b/,'Saltos de tijera (angelitos)','Saltás abriendo piernas y brazos, y volvés a cerrar.'],
 [/\btuck jumps?\b/,'Saltos con rodillas al pecho','Saltás alto llevando las rodillas al pecho.'],
 [/\bghd\b/,'Abdominales en banco GHD','Sentado en el banco GHD, bajás hacia atrás y subís.'],
 [/\bv ?ups?\b/,'Abdominales en V','Subís piernas y torso a la vez hasta tocarte los pies.'],
@@ -444,7 +445,7 @@ const LVL=[['Inicial',.7],['Intermedio',1],['Avanzado',1.3]];
 // [nombre, grupo (c cardio · p piernas · h cadera · e empuje · t tirón · z zona media), equipo (cualquiera), unidad, base intermedio, cómo se hace]
 const CAT=[
 ['Burpees','c',[],'reps',10,'Bajás con el pecho al piso, te parás y saltás con las manos arriba.'],
-['Saltos de tijera','c',[],'reps',30,'Saltás abriendo piernas y brazos, y volvés a cerrar.'],
+['Saltos de tijera (angelitos)','c',[],'reps',30,'Saltás abriendo piernas y brazos, y volvés a cerrar.'],
 ['Escaladores','c',[],'reps',30,'En plancha, llevás las rodillas al pecho alternando rápido.'],
 ['Saltos de rana','c',[],'reps',10,'Saltás hacia adelante con los dos pies y caés en sentadilla.'],
 ['Saltos a la soga','c',['soga'],'reps',60,'Saltos con la soga, una pasada por salto.'],
@@ -489,15 +490,62 @@ const CAT=[
 ['Plancha con toques de hombro','z',[],'reps',20,'En plancha alta, tocás el hombro contrario alternando sin mover la cadera.'],
 ['Pies a la barra','z',['dom'],'reps',10,'Colgado de la barra, subís los pies hasta tocarla.',1],
 ['Rodillas al pecho colgado','z',['dom'],'reps',12,'Colgado de la barra, subís las rodillas al pecho.']];
+CAT.push(
+['Sprawl','c',[],'reps',12,'Como un burpee sin flexión ni salto: bajás, llevás las piernas atrás y volvés rápido.'],
+['Burpees sobre la barra','c',['bb'],'reps',8,'Hacés un burpee y al pararte saltás por encima de la barra apoyada en el piso.',1],
+['Burpee y salto del cajón (box jump over)','c',['cajon'],'reps',8,'Burpee frente al cajón, saltás arriba y bajás del otro lado.',1],
+['Burpee al plato','c',['bb'],'reps',10,'Hacés un burpee y al pararte saltás arriba de un disco apoyado en el piso.'],
+['Burpee invertido','c',[],'reps',6,'Rodás hacia atrás, volvés rodando, te parás y bajás al burpee.',1],
+['Saltos con rodillas al pecho','c',[],'reps',10,'Saltás llevando las dos rodillas al pecho en el aire.',1],
+['Shuttle run (ida y vuelta)','c',['run'],'m',100,'Corrés ida y vuelta entre dos marcas, tocando el piso en cada giro.'],
+['Sentadilla con barra (back squat)','p',['bb'],'reps',10,'Barra sobre la espalda alta, bajás hasta romper el paralelo y subís.'],
+['Sentadilla overhead','p',['bb'],'reps',8,'Sentadilla con la barra sostenida arriba de la cabeza con los brazos estirados.',2],
+['Estocadas en front rack','p',['bb','db','kb'],'reps',12,'Estocadas alternadas con el peso apoyado adelante en los hombros.',1],
+['Estocadas overhead con disco','p',['bb'],'reps',12,'Estocadas alternadas sosteniendo el disco arriba de la cabeza.',1],
+['Pistols (sentadilla a una pierna)','p',[],'reps',6,'Bajás en sentadilla sobre una sola pierna con la otra estirada adelante.',2],
+['Sentadilla en la pared','p',[],'reps',10,'De frente a la pared y casi pegado a ella, hacés sentadillas sin tocarla.'],
+['Pasos sobre el cajón con pesa (box step over)','p',['cajon'],'reps',14,'Con la pesa en las manos, subís al cajón y bajás del otro lado.',1],
+['Swing con disco (vitalizaciones)','h',['bb'],'reps',15,'Con el disco en las manos lo balanceás entre las piernas y con un golpe de cadera lo llevás adelante.'],
+['Swing americano','h',['kb'],'reps',12,'Swing hasta llevar la pesa por arriba de la cabeza.',1],
+['Snatch con pesa rusa alternado','h',['kb'],'reps',12,'De entre las piernas a arriba de la cabeza en un tirón, alternando de mano.',1],
+['Power snatch (arranque de potencia)','h',['bb'],'reps',6,'Barra del piso a arriba de la cabeza en un solo movimiento, recibiendo en media sentadilla.',2],
+['Squat clean (cargada con sentadilla)','h',['bb'],'reps',6,'Cargás la barra a los hombros recibiéndola en sentadilla profunda y te parás.',2],
+['Clean & jerk (cargada y envión)','h',['bb'],'reps',5,'Cargás la barra a los hombros y la empujás arriba de la cabeza.',2],
+['Cluster (cargada + thruster)','h',['bb'],'reps',5,'Squat clean y desde abajo de la sentadilla subís empujando la barra arriba.',2],
+['Clean con balón medicinal','h',['med'],'reps',10,'Levantás el balón del piso al pecho recibiéndolo en sentadilla.'],
+['Extensiones de espalda','h',[],'reps',15,'Boca abajo, levantás el pecho y las piernas del piso y volvés despacio.'],
+['Good morning (buenos días)','h',[],'reps',15,'Manos detrás de la cabeza, inclinás el torso adelante con la espalda recta y volvés.'],
+['S2OH (del hombro arriba de la cabeza)','e',['bb'],'reps',10,'Desde los hombros llevás la barra arriba de la cabeza como quieras: press, push press o envión.',1],
+['Push jerk (envión de empuje)','e',['bb'],'reps',6,'Flexión corta, empujás la barra y la recibís con brazos estirados en media sentadilla.',2],
+['HSPU (flexiones en vertical)','e',[],'reps',5,'Haciendo la vertical contra la pared, bajás la cabeza al piso y empujás.',2],
+['Wall walk (caminata en la pared)','e',[],'reps',3,'Desde boca abajo, subís los pies por la pared hasta quedar casi vertical y volvés.',1],
+['Walk out (gusano)','e',[],'reps',8,'De pie, caminás con las manos hasta la plancha y volvés.'],
+['Flexiones con aplauso','e',[],'reps',6,'Flexión explosiva despegando las manos para aplaudir.',1],
+['Push up jack','e',[],'reps',10,'Flexión y en plancha abrís y cerrás las piernas con un salto.'],
+['Remo con barra (back row)','t',['bb'],'reps',10,'Torso inclinado, tirás la barra hacia el ombligo.'],
+['Muscle up','t',['dom','anil'],'reps',3,'Dominada explosiva hasta pasar el torso por arriba de la barra o las anillas.',2],
+['Floor wiper con pesa','z',['kb','bb'],'reps',12,'Acostado con el peso arriba, llevás las piernas juntas de un lado al otro.',1],
+['Tuck up (abdominal recogido)','z',[],'reps',15,'Sentado, abrazás las rodillas al pecho y volvés a estirarte sin apoyar.'],
+['Balanceo en canoa (hollow rock)','z',[],'reps',15,'En posición de canoa, te balanceás adelante y atrás sin aflojar.',1],
+['Rodillas a los codos sostenido','z',['dom'],'s',15,'Colgado de la barra, subís las rodillas a los codos y te quedás ahí.',1],
+['Sit up con disco','z',['bb'],'reps',15,'Abdominal completo llevando el disco arriba de la cabeza al subir.'],
+['Plancha arriba y abajo','z',[],'reps',10,'Pasás de plancha en antebrazos a plancha alta y volvés.']);
+
 const ROT={forma:['amrap','emom','fortime','tabata','rounds'],fuerza:['emom','fortime','amrap','rounds'],quemar:['amrap','tabata','emom','fortime','rounds'],resis:['fortime','amrap','rounds','emom']};
 const PAT={forma:['p','e','c','z'],fuerza:['h','e','t','p'],quemar:['c','p','c','z'],resis:['c','p','t','z']};
 function qtyOf(x,f){const P=S.profile;let v=x[4]*LVL[P.lvl][1]*(f||1);if(x[3]==='s')return Math.max(10,Math.round(v/5)*5);if(x[3]==='m')return Math.max(100,Math.round(v/50)*50);return Math.max(3,Math.round(v))}
 function picker(avoid){const P=S.profile,used=new Set();
  const ok=x=>(!x[2].length||x[2].some(q=>P.eq[q]))&&(x[6]==null||P.lvl>=x[6]);
  return (g,noTime)=>{const base=CAT.filter(x=>ok(x)&&!used.has(x[0])&&(!noTime||x[3]==='reps'||x[3]==='cal'));
-  let c=base.filter(x=>x[1]===g&&!avoid.has(x[0]));if(!c.length)c=base.filter(x=>x[1]===g);if(!c.length)c=base.filter(x=>!avoid.has(x[0]));if(!c.length)c=base;if(!c.length)return null;
+  let c=base.filter(x=>x[1]===g&&!avoid.has(x[0])&&!REC.has(x[0]));if(c.length<2)c=base.filter(x=>x[1]===g&&!avoid.has(x[0]));if(!c.length)c=base.filter(x=>x[1]===g);if(!c.length)c=base.filter(x=>!avoid.has(x[0]));if(!c.length)c=base;if(!c.length)return null;
   const w=c.filter(x=>x[2].length);if(w.length&&Math.random()<.6)c=w;const x=c[Math.floor(Math.random()*c.length)];used.add(x[0]);return x}}
-const STRLO=['Sentadilla frontal','Peso muerto','Sentadilla goblet','Peso muerto con pesa rusa','Estocadas','Sentadillas'],STRPU=['Press de hombros','Press con impulso','Flexiones de brazos','Press con banda'],STRPL=['Dominadas','Remo con mancuerna','Remo en anillas','Remo con banda'];
+const STRLO=['Sentadilla frontal','Peso muerto','Sentadilla goblet','Peso muerto con pesa rusa','Estocadas','Sentadillas','Sentadilla con barra (back squat)'],STRPU=['Press de hombros','Press con impulso','Flexiones de brazos','Press con banda','S2OH (del hombro arriba de la cabeza)'],STRPL=['Dominadas','Remo con mancuerna','Remo en anillas','Remo con banda','Remo con barra (back row)'];
+/* memoria de 3 semanas: ejercicios y formatos usados hace poco */
+let REC=new Set(),RECF=new Set(),LASTFMT='';
+function histOf(o){return (o&&Array.isArray(o.hist)?o.hist:[]).slice(-3)}
+function memLoad(o,extra){REC=new Set();RECF=new Set();histOf(o).forEach(h=>{(h.ex||[]).forEach(n=>REC.add(n));(h.f||[]).forEach(f=>RECF.add(f))});(extra||[]).forEach(r=>{r.blocks.forEach(b=>b.name!=='Entrada en calor'&&b.exercises.forEach(e=>REC.add(e.name)));if(r.fmt)RECF.add(r.fmt)})}
+function memSnap(L,w){const ex=new Set(),f=new Set();L.forEach(r=>{r.blocks.forEach(b=>b.name!=='Entrada en calor'&&b.exercises.forEach(e=>ex.add(e.name)));if(r.fmt)f.add(r.fmt)});return{w,ex:[...ex],f:[...f]}}
+function pickVar(type,list){const fresh=list.filter(v=>!RECF.has(type+':'+v));const L=fresh.length?fresh:list;return L[Math.floor(Math.random()*L.length)]}
 function strPick(list,avoid){const P=S.profile;let c=CAT.filter(x=>list.includes(x[0])&&(!x[2].length||x[2].some(q=>P.eq[q])));if(!c.length&&list!==STRLO)c=CAT.filter(x=>STRPU.concat(STRPL).includes(x[0])&&(!x[2].length||x[2].some(q=>P.eq[q])));
  const w=c.filter(x=>x[2].length&&!avoid.has(x[0]));if(w.length)c=w;return c.length?c[Math.floor(Math.random()*c.length)]:null}
 const mkEx=(x,f,extra)=>Object.assign({name:x[0],reps:qtyOf(x,f),unit:x[3],how:x[5]},extra||{});
@@ -505,11 +553,16 @@ function genDay(type,wk,avoid){const P=S.profile,T=P.min,pick=picker(avoid);
  const prog=wk%4===0?.8:1+.05*((wk-1)%4);const blocks=[];
  const warm=T>=45?7:5,core=T>=30?(T>=45?6:5):0,str=P.goal==='fuerza'||T>=45?(T>=60?15:T>=45?12:10):0;
  let M=Math.max(8,Math.min(25,T-warm-core-str));
- blocks.push({name:'Entrada en calor',type:'amrap',minutes:warm,note:'Suave, para entrar en calor.',exercises:['c','p','z'].map(g=>pick(g,true)).filter(Boolean).map(x=>mkEx(x,.5))});
+ blocks.push({name:'Entrada en calor',type:'amrap',minutes:warm,note:'Suave, para entrar en calor.',exercises:['c','p','e','z'].map(g=>pick(g,true)).filter(Boolean).map(x=>mkEx(x,.5))});
  if(str){const lo=strPick(STRLO,avoid),up=strPick(Math.random()<.5?STRPU:STRPL,avoid);const R=P.goal==='fuerza'?5:4,rp=P.goal==='fuerza'?(P.lvl?5:8):8;
   blocks.push({name:'Fuerza',type:'sets',rounds:R,rest:P.rest||60,note:`${R} series de ${rp}. Elegí un peso con el que las últimas 2 repeticiones cuesten.`,exercises:[lo,up].filter(Boolean).map(x=>({name:x[0],reps:x[2].length?rp:Math.max(10,qtyOf(x)),unit:'reps',how:x[5]}))})}
  const pat=PAT[P.goal];
- if(type==='amrap'){const ex=pat.slice(0,M>=12?4:3).map(g=>pick(g)).filter(Boolean);blocks.push({name:'WOD · AMRAP',type:'amrap',minutes:M,note:'Todas las rondas que puedas en el tiempo.',exercises:ex.map(x=>mkEx(x,prog))})}
+ const V=pickVar(type,P.lvl>=1?({amrap:['clasico','escalera'],fortime:['desc','completar']}[type]||['clasico']):['clasico']);LASTFMT=type+':'+V;
+ if(type==='amrap'&&V==='escalera'){const ex=pat.slice(0,3).map(g=>pick(g,true)).filter(Boolean),st=P.lvl===2?3:2;
+  blocks.push({name:'WOD · AMRAP escalera',type:'amrap',minutes:M,note:`Escalera: ${st}-${st*2}-${st*3}-${st*4}… En cada ronda sumás ${st} repeticiones de cada ejercicio hasta que se termine el tiempo.`,exercises:ex.map(x=>({name:x[0],scheme:Array.from({length:15},(_,i)=>st*(i+1)),unit:x[3],how:x[5]}))})}
+ else if(type==='fortime'&&V==='completar'){const reps=P.lvl===2?[40,30,20,15,10]:[25,20,15,12,10];const ex=['c','p','h','e','z'].map(g=>pick(g,true)).filter(Boolean);
+  blocks.push({name:'WOD · A completar',type:'fortime',minutes:M,note:`Una sola pasada: terminás todas las repeticiones de un ejercicio antes de pasar al siguiente. Tiempo límite: ${M} min.`,exercises:ex.map((x,i)=>({name:x[0],reps:x[3]==='reps'?Math.max(5,Math.round(reps[i]*prog)):qtyOf(x,prog),unit:x[3],how:x[5]}))})}
+ else if(type==='amrap'){const ex=pat.slice(0,M>=12?4:3).map(g=>pick(g)).filter(Boolean);blocks.push({name:'WOD · AMRAP',type:'amrap',minutes:M,note:'Todas las rondas que puedas en el tiempo.',exercises:ex.map(x=>mkEx(x,prog))})}
  else if(type==='emom'){const k=M>=16?4:3;M=Math.max(k*2,Math.round(M/k)*k);const ex=pat.slice(0,k).map(g=>pick(g)).filter(Boolean);
   blocks.push({name:'WOD · EMOM',type:'emom',minutes:M,note:'Cada minuto un ejercicio, en este orden: '+ex.map((x,i)=>`min ${i+1} ${x[0].toLowerCase()}`).join(', ')+'. Lo que sobra del minuto es pausa.',exercises:ex.map(x=>mkEx(x,.6*prog))})}
  else if(type==='fortime'){const sc=[[15,12,9],[21,15,9],[27,21,15,9]][P.lvl].map(n=>Math.max(3,Math.round(n*prog)));const ex=pat.slice(0,3).map(g=>pick(g,true)).filter(Boolean);
@@ -522,14 +575,15 @@ function genDay(type,wk,avoid){const P=S.profile,T=P.min,pick=picker(avoid);
  return blocks}
 const TYN={amrap:'AMRAP',emom:'EMOM',fortime:'Por tiempo',tabata:'Tabata',rounds:'Rondas'};
 function genWeek(wk){const P=S.profile,rot=ROT[P.goal];
- S.routines.filter(r=>r.plan).forEach(r=>del(r.id));S.routines=S.routines.filter(r=>!r.plan);
+ const old=S.routines.filter(r=>r.plan),hist=histOf(S.plan).concat(old.length?[memSnap(old,S.plan?S.plan.week:0)]:[]).slice(-3);memLoad({hist});
+ old.forEach(r=>del(r.id));S.routines=S.routines.filter(r=>!r.plan);
  let avoid=new Set();const ids=[];
  for(let d=0;d<P.days;d++){const type=rot[(d+wk-1)%rot.length];const blocks=genDay(type,wk,avoid);
   avoid=new Set(blocks.flatMap(b=>b.exercises.map(e=>e.name)));
-  const r=norm({title:`Semana ${wk} · Día ${d+1}`,blocks});r.plan={w:wk,d,type};S.routines.push(r);ids.push(r.id);put('routine',r)}
- S.plan={id:'plan',week:wk,ids,created:Date.now()};put('plan',S.plan)}
-function genOne(){const P=S.profile,rot=ROT[P.goal],type=rot[Math.floor(Math.random()*rot.length)];
- const d=new Date(),r=norm({title:`Mi rutina ${d.getDate()}/${d.getMonth()+1} · ${TYN[type]}`,blocks:genDay(type,1,new Set())});r.gen=type;S.routines.unshift(r);put('routine',r);return r}
+  const r=norm({title:`Semana ${wk} · Día ${d+1}`,blocks});r.plan={w:wk,d,type};r.fmt=LASTFMT;RECF.add(LASTFMT);S.routines.push(r);ids.push(r.id);put('routine',r)}
+ S.plan={id:'plan',week:wk,ids,hist,created:Date.now()};put('plan',S.plan)}
+function genOne(){const P=S.profile,rot=ROT[P.goal],type=rot[Math.floor(Math.random()*rot.length)];memLoad(S.plan,S.routines.filter(r=>r.plan||r.gen));
+ const d=new Date(),r=norm({title:`Mi rutina ${d.getDate()}/${d.getMonth()+1} · ${TYN[type]}`,blocks:genDay(type,1,new Set())});r.gen=type;r.fmt=LASTFMT;S.routines.unshift(r);put('routine',r);return r}
 function planCard(){const P=S.profile;
  if(!P)return `<section class="card stack"><div><h2>Tu plan de WODs</h2><p class="sub">Respondé unas preguntas y te armo la semana completa con lo que tengas a mano. Cuando la termines, generás la siguiente, un poco más exigente.</p></div><button class="btn pri" data-a="quiz">Armar mi plan</button></section>`;
  const pr=S.routines.filter(r=>r.plan).sort((a,b)=>a.plan.d-b.plan.d),done=r=>S.sessions.some(s=>s.rid===r.id),nd=pr.filter(done).length,next=pr.find(r=>!done(r));
@@ -566,12 +620,13 @@ function genCircuit(wk,avoid){const P=S.profile,n=P.st||10,V=P.vu||3,pick=picker
  const circ={name:'Circuito funcional',type:'circuit',work:w,rest:r,rounds:dl?Math.max(2,V-1):V,note:'Al terminar cada vuelta, tomá 1 min de aire (pausá el reloj).',exercises:st.map(x=>({name:x[0],reps:null,unit:'reps',how:x[5]}))};
  return [warm,circ]}
 function genFunWeek(wk){const P=S.profile;
- S.routines.filter(r=>r.fun).forEach(r=>del(r.id));S.routines=S.routines.filter(r=>!r.fun);
+ const old=S.routines.filter(r=>r.fun),hist=histOf(S.fplan).concat(old.length?[memSnap(old,S.fplan?S.fplan.week:0)]:[]).slice(-3);memLoad({hist});
+ old.forEach(r=>del(r.id));S.routines=S.routines.filter(r=>!r.fun);
  let avoid=new Set();const ids=[];
  for(let d=0;d<P.days;d++){const blocks=genCircuit(wk,avoid);avoid=new Set(blocks[1].exercises.map(e=>e.name));
   const r=norm({title:`Funcional · Semana ${wk} · Día ${d+1}`,blocks});r.cat='fun';r.fun={w:wk,d};S.routines.push(r);ids.push(r.id);put('routine',r)}
- S.fplan={id:'fplan',week:wk,ids,created:Date.now()};put('fplan',S.fplan)}
-function genFunOne(){const d=new Date(),r=norm({title:`Circuito ${d.getDate()}/${d.getMonth()+1}`,blocks:genCircuit(1,new Set())});r.cat='fun';r.gen='fun';S.routines.unshift(r);put('routine',r);return r}
+ S.fplan={id:'fplan',week:wk,ids,hist,created:Date.now()};put('fplan',S.fplan)}
+function genFunOne(){memLoad(S.fplan,S.routines.filter(r=>r.fun||r.gen==='fun'));const d=new Date(),r=norm({title:`Circuito ${d.getDate()}/${d.getMonth()+1}`,blocks:genCircuit(1,new Set())});r.cat='fun';r.gen='fun';S.routines.unshift(r);put('routine',r);return r}
 function funCard(){const P=S.profile;
  if(!P)return `<section class="card stack"><div><h2>Tu plan de funcional</h2><p class="sub">Respondé unas preguntas y te armo la semana: entrada en calor y un circuito por estaciones con lo que tengas a mano. Cuando la termines, generás la siguiente.</p></div><button class="btn pri" data-a="quiz">Armar mi plan</button></section>`;
  const pr=S.routines.filter(r=>r.fun).sort((a,b)=>a.fun.d-b.fun.d),done=r=>S.sessions.some(s=>s.rid===r.id),nd=pr.filter(done).length,next=pr.find(r=>!done(r));
@@ -718,9 +773,9 @@ function vDetail(){const r=S.routines.find(x=>x.id===S.sel);if(!r){S.view='list'
   ${r.from?`<p class="note" style="margin:0;text-align:center">Rutina de tu profe ${esc(r.from.n||'')} · no se puede editar</p>`:''}${typeof sendHTML==='function'?sendHTML(r):''}
   ${!r.from&&canRegen(r)&&S.profile?`<button class="btn" data-a="regen" style="width:100%">No me gusta: armame otra</button><p class="note" style="margin:-4px 0 0;text-align:center">Mismo tipo de día, con otros ejercicios.</p>`:''}</div>`}
 function canRegen(r){return !!(r.plan||r.fun||r.gen||(/^(Mi rutina|Circuito) \d/.test(r.title)))}
-function regen(r){const av=new Set(r.blocks.flatMap(b=>b.exercises.map(e=>e.name)));
+function regen(r){const av=new Set(r.blocks.flatMap(b=>b.exercises.map(e=>e.name)));if(r.fun||r.cat==='fun')memLoad(S.fplan,S.routines.filter(x=>x.fun&&x.id!==r.id));else memLoad(S.plan,S.routines.filter(x=>x.plan&&x.id!==r.id));if(r.fmt)RECF.add(r.fmt);
  if(r.fun||r.cat==='fun')r.blocks=genCircuit(r.fun?r.fun.w:1,av);
- else{const rot=ROT[S.profile.goal],type=r.plan?r.plan.type:(r.gen&&r.gen!=='fun'?r.gen:rot[Math.floor(Math.random()*rot.length)]);r.blocks=genDay(type,r.plan?r.plan.w:1,av)}
+ else{const rot=ROT[S.profile.goal],type=r.plan?r.plan.type:(r.gen&&r.gen!=='fun'?r.gen:rot[Math.floor(Math.random()*rot.length)]);r.blocks=genDay(type,r.plan?r.plan.w:1,av);r.fmt=LASTFMT}
  const n=norm(structuredClone(r));r.blocks=n.blocks;put('routine',r)}
 
 function vEdit(){const r=S.edit;
